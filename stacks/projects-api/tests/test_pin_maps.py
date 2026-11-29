@@ -102,6 +102,8 @@ async def test_review_queue_shows_the_pin_map(client) -> None:
     one = {"size": [12, 35, 10], "sockets": [{"id": "s1", "point": [1, 2, 3], "normal": [0, -1, 0], "connector": "pin", "pin": "M+"}]}
     # Its sender may map its pins while it waits for review.
     assert (await _save_map(client, slug, "newbie", one)).status_code == 200
+    # Shared with everyone, it goes to review.
+    assert (await client.post(f"/api/parts/{slug}/share", headers=make_auth_header("newbie"))).status_code == 200
     queue = (await client.get("/api/admin/parts/submitted", headers=make_auth_header("admin"))).json()
     item = next(i for i in queue if i["slug"] == slug)
     assert (item["pins_on_model"], item["pins_total"], item["has_mesh"]) == (1, 2, False)

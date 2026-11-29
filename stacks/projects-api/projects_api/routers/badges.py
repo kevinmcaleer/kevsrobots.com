@@ -30,7 +30,10 @@ from ..badges import (
 from ..config import get_settings
 from ..db import get_session
 from ..models import BadgeDefinition
+from .. import points
 from ..schemas import (
+    PointsAward,
+    UserPointsResponse,
     BadgeDefinitionResponse,
     BadgeEvaluationResponse,
     EarnedBadgeResponse,
@@ -138,3 +141,17 @@ async def admin_retro_award(
             detail="Admin access required",
         )
     return await retro_award_all_users(session)
+
+
+@router.get("/api/users/{username}/points", response_model=UserPointsResponse)
+async def get_user_points(
+    username: str,
+    session: AsyncSession = Depends(get_session),
+) -> UserPointsResponse:
+    """A maker's points (for sharing parts with everyone, see points.py):
+    the total and the latest awards. Public, like their badges."""
+    return UserPointsResponse(
+        username=username,
+        total=await points.total(session, username),
+        recent=[PointsAward(**r) for r in await points.recent(session, username)],
+    )

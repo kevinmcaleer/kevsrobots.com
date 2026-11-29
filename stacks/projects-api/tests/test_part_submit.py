@@ -1,8 +1,9 @@
 """Parts submitted from the project editor's "New part" dialog.
 
-Any signed-in account may submit one, however new. It waits as
-``pending`` (hidden from search and the catalog for everyone but its
-sender) until an admin approves or rejects it.
+Any signed-in account may submit one, however new. It starts
+``private`` (the sender's own, hidden from search and the catalog for
+everyone else). Sharing it with everyone sends it to review as
+``pending``, earning points, until an admin approves or rejects it.
 """
 
 from __future__ import annotations
@@ -49,12 +50,16 @@ async def _submit(client, body=None, user="newbie"):
     return await client.post("/api/parts/submit", json=body or FULL, headers=make_auth_header(user))
 
 
+async def _share(client, slug, user="newbie"):
+    return await client.post(f"/api/parts/{slug}/share", headers=make_auth_header(user))
+
+
 @pytest.mark.asyncio
-async def test_new_account_can_submit_and_it_is_pending(client) -> None:
+async def test_new_account_can_submit_and_it_is_private(client) -> None:
     resp = await _submit(client)
     assert resp.status_code == 201, resp.text
     part = resp.json()
-    assert part["status"] == "pending"
+    assert part["status"] == "private"
     assert part["created_by"] == "newbie"
     assert part["manufacturer"] == "HENGE"
     assert part["datasheet_url"] == "https://example.com/ubec.pdf"
@@ -93,7 +98,10 @@ async def test_pending_part_only_listed_for_its_sender(client) -> None:
     assert res_mine.json()[0]["slug"] == slug
     # Its own page still opens, for the projects linking it.
     page = await client.get(f"/api/parts/{slug}")
-    assert page.status_code == 200 and page.json()["status"] == "pending"
+    assert page.status_code == 200 and page.json()["status"] == "private"
+    # Shared, it waits for review: still only listed for its sender.
+    assert (await _share(client, slug)).json()["part"]["status"] == "pending"
+    assert (await client.get("/api/parts?q=ubec", headers=make_auth_header("bob"))).json() == []
 
 
 @pytest.mark.asyncio
@@ -164,6 +172,7 @@ async def test_new_account_cannot_edit_others_parts(client, monkeypatch) -> None
     )
     assert model.status_code == 403
     # Once approved, the sender is a new account editing a catalog part: held back too.
+    assert (await _share(client, slug)).status_code == 200
     ok = await client.post(f"/api/admin/parts/{slug}/approve", headers=make_auth_header("admin"))
     assert ok.status_code == 200
     again = await client.put(
@@ -185,6 +194,17 @@ async def test_pending_cap(client, monkeypatch) -> None:
     from projects_api.routers import parts as parts_module
 
     monkeypatch.setattr(parts_module, "MAX_PENDING_PER_USER", 2)
+    slugs = [(await _submit(client, {"name": f"Part {i}"})).json()["slug"] for i in range(3)]
+    assert (await _share(client, slugs[0])).status_code == 200
+    assert (await _share(client, slugs[1])).status_code == 200
+    assert (await _share(client, slugs[2])).status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_private_cap(client, monkeypatch) -> None:
+    from projects_api.routers import parts as parts_module
+
+    monkeypatch.setattr(parts_module, "MAX_PRIVATE_PER_USER", 2)
     for i in range(2):
         assert (await _submit(client, {"name": f"Part {i}"})).status_code == 201
     assert (await _submit(client, {"name": "One more"})).status_code == 429
@@ -194,6 +214,11 @@ async def test_pending_cap(client, monkeypatch) -> None:
 async def test_admin_review_queue(client) -> None:
     a = (await _submit(client, {"name": "Part A", "links": [{"url": "https://s.example/a"}]})).json()["slug"]
     b = (await _submit(client, {"name": "Part B"})).json()["slug"]
+    kept = (await _submit(client, {"name": "Part C"})).json()["slug"]
+    # Only shared parts are reviewed: a private one isn't in the queue and can't be approved.
+    await _share(client, a)
+    await _share(client, b)
+    assert (await client.post(f"/api/admin/parts/{kept}/approve", headers=make_auth_header("admin"))).status_code == 409
     denied = await client.get("/api/admin/parts/submitted", headers=make_auth_header("bob"))
     assert denied.status_code == 403
     queue = await client.get("/api/admin/parts/submitted", headers=make_auth_header("admin"))
@@ -217,3 +242,44 @@ async def test_admin_review_queue(client) -> None:
     # Approving a catalog part again is a conflict.
     again = await client.post(f"/api/admin/parts/{a}/approve", headers=make_auth_header("admin"))
     assert again.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_sharing_earns_points_once_and_approval_earns_more(client) -> None:
+    from projects_api.points import POINTS
+
+    slug = (await _submit(client)).json()["slug"]
+    assert (await client.get("/api/users/newbie/points")).json()["total"] == 0
+    first = await _share(client, slug)
+    assert first.status_code == 200, first.text
+    body = first.json()
+    assert body["part"]["status"] == "pending"
+    assert body["points_awarded"] == POINTS["part_shared"]
+    assert body["points_total"] == POINTS["part_shared"]
+    # Sharing again changes nothing and pays nothing.
+    again = (await _share(client, slug)).json()
+    assert again["points_awarded"] == 0 and again["points_total"] == POINTS["part_shared"]
+    # Approved: the rest of the points.
+    assert (await client.post(f"/api/admin/parts/{slug}/approve", headers=make_auth_header("admin"))).status_code == 200
+    pts = (await client.get("/api/users/newbie/points")).json()
+    assert pts["total"] == POINTS["part_shared"] + POINTS["part_approved"]
+    assert [r["reason"] for r in pts["recent"]] == ["part_approved", "part_shared"]
+    assert pts["recent"][0]["ref"] == slug
+
+
+@pytest.mark.asyncio
+async def test_only_the_sender_can_share(client) -> None:
+    slug = (await _submit(client)).json()["slug"]
+    assert (await _share(client, slug, user="bob")).status_code == 403
+    assert (await client.post(f"/api/parts/{slug}/share")).status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_rejected_then_approved_pays_once(client) -> None:
+    slug = (await _submit(client)).json()["slug"]
+    await _share(client, slug)
+    await client.post(f"/api/admin/parts/{slug}/reject", headers=make_auth_header("admin"))
+    await client.post(f"/api/admin/parts/{slug}/approve", headers=make_auth_header("admin"))
+    from projects_api.points import POINTS
+
+    assert (await client.get("/api/users/newbie/points")).json()["total"] == POINTS["part_shared"] + POINTS["part_approved"]
