@@ -13,6 +13,7 @@ hide_nibsy: true
 
 <link rel="stylesheet" href="/assets/css/project-notes.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/project-editor.css?v={{ site.time | date: '%s' }}">
+<link rel="stylesheet" href="/assets/css/project-tabs.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/project-models.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/parts-catalog.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/part-submit.css?v={{ site.time | date: '%s' }}">
@@ -56,8 +57,9 @@ hide_nibsy: true
        version drop-down, Publish, View and the ⋯ menu (Archive, Unpublish,
        Compare, Delete). The editor works on a private working copy;
        Publish makes it the live version readers see. -->
-  <div class="d-flex justify-content-end align-items-center mb-3">
-    <div id="editor-status" class="d-flex align-items-center gap-2">
+  <!-- The Write / Model / Parts / Wiring tabs go at its start (project-tabs.js). -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 kr-editor-topbar" id="editor-topbar">
+    <div id="editor-status" class="d-flex align-items-center gap-2 ms-auto">
       <span id="save-indicator" class="text-muted small"></span>
       <span id="unpublished-pill" class="kr-unpublished-pill d-none"
             title="Saved to your working copy, not live yet. Press Publish changes.">
@@ -247,6 +249,9 @@ hide_nibsy: true
   </div>
 </div>
 
+<!-- The Parts tab: every part in the project, a card each (parts-workspace.js). -->
+<div class="container-fluid kr-notes" id="parts-workspace-page"><div id="parts-workspace" hidden></div></div>
+
 <!-- Project Completeness (issue #137): a collapsible overlay pinned to the
      bottom right of the page. It can also be closed into the editor's hints
      panel. Both states are remembered per browser. -->
@@ -331,6 +336,8 @@ hide_nibsy: true
 <script src="/assets/js/project-wiring.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/diagram-editor.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/project-versions.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/project-tabs.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/parts-workspace.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/project-editor.js?v={{ site.time | date: '%s' }}"></script>
 <script>
 // Editor TOC — live-updates from markdown source as the user types

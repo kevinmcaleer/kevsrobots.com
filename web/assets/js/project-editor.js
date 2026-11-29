@@ -1215,8 +1215,9 @@
   function initEditor() {
     if (mde) return;
     // The default toolbar, with Raw (which has line numbers) in place of Preview and Side by side.
+    // The 3D model has its own tab (project-tabs.js), so no cube in the toolbar.
     const toolbar = MarkdownEditor.DEFAULT_TOOLBAR
-      .filter(item => item !== 'preview' && item !== 'side-by-side');
+      .filter(item => item !== 'preview' && item !== 'side-by-side' && item !== 'model');
     toolbar.splice(toolbar.indexOf('fullscreen'), 0, 'raw');
     toolbar.splice(toolbar.indexOf('table') + 1, 0, {
       id: 'diagram',
@@ -1369,9 +1370,61 @@
     setupPartLinks(mde);
     setupImageEditButtons(mde);
     pinToolbarBelowTopBar();
+    setupTabs();
     // For the TOC in editor.html and other page scripts.
     window.projectMarkdownEditor = mde;
     document.dispatchEvent(new CustomEvent('project-markdown-editor:ready', { detail: mde }));
+  }
+
+  // The Write / Model / Parts / Wiring tabs (project-tabs.js) and the
+  // Parts tab's workspace (parts-workspace.js).
+  let projectTabs = null;
+  let partsWorkspace = null;
+  function setupTabs() {
+    const bar = document.getElementById('editor-topbar');
+    const partsEl = document.getElementById('parts-workspace');
+    if (projectTabs || !bar || !partsEl || !window.ProjectTabs || typeof mde.openModel !== 'function') return;
+    const view = mde.view;
+    const bomRowCount = () => {
+      const parsed = BomSync.parse(view.state.doc.toString());
+      return parsed ? parsed.rows.filter(r => r.name && !/^\**total/i.test(r.name)).length : 0;
+    };
+    projectTabs = ProjectTabs.init({
+      mde,
+      bar,
+      writeEl: document.getElementById('editor-container'),
+      partsEl,
+      cardBefore: document.getElementById('content-markdown-pane'),
+      projectKey: () => (currentProject ? String(currentProject.id) : null),
+      loadModel: loadProjectModel,
+      openWiring: onClose => openWiring({ full: true, onClose }),
+      partsCount: bomRowCount,
+      onDocChange: fn => { docWatchers.add(fn); return () => docWatchers.delete(fn); },
+      parts: () => {
+        if (!partsWorkspace && window.PartsWorkspace) {
+          partsWorkspace = PartsWorkspace.create(partsEl, {
+            api: API,
+            apiFetch: (url, opts) => apiFetch(url, Object.assign({ credentials: 'include' }, opts || {})),
+            markdown: () => view.state.doc.toString(),
+            onDocChange: fn => { docWatchers.add(fn); return () => docWatchers.delete(fn); },
+            searchParts: searchCatalogParts,
+            addBomRows: parts => { addBomRows(view, parts); scheduleBomLinks(); },
+            linkBomRow: (name, part) => linkBomRow(view, name, part),
+            setBomQty: (slug, qty) => {
+              const edit = BomSync.setRowQty(view.state.doc.toString(), slug, qty);
+              if (!edit) return false;
+              const line = view.state.doc.line(edit.line + 1);
+              if (line.text !== edit.text) view.dispatch({ changes: { from: line.from, to: line.to, insert: edit.text }, userEvent: 'input' });
+              scheduleBomTotals();
+              return true;
+            },
+            username: () => (currentProject && currentProject.author_username) || null,
+            toast: msg => showToast(msg),
+          });
+        }
+        return partsWorkspace;
+      },
+    });
   }
 
   // The ? guide's project topics: the sections a project page knows, and
@@ -2116,8 +2169,8 @@
     });
     if (!part) return null;
     if (!part.existing) {
-      showToast(part.status === 'pending'
-        ? '“' + part.name + '” is in your project now. It joins the catalog for everyone once it’s been checked.'
+      showToast(part.status === 'private' || part.status === 'pending'
+        ? '“' + part.name + '” is in your project now. Share it with everyone from the Parts tab to earn points.'
         : '“' + part.name + '” was added to the parts catalog.');
     }
     return { name: part.name, slug: part.slug, url: PartLinks.href(part.slug), existing: !!part.existing };

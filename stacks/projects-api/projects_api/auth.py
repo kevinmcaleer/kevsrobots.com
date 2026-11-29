@@ -490,10 +490,10 @@ class PartWriter:
     def check_part(self, part: Any) -> None:
         """May this writer change ``part``? Aged accounts may change any
         part (the parts wiki); anyone may change a part they submitted
-        while it's still waiting for review."""
+        while it's their own or still waiting for review."""
         if self.aged:
             return
-        if getattr(part, "status", None) == "pending" and getattr(part, "created_by", None) == self.username:
+        if getattr(part, "status", None) in ("private", "pending") and getattr(part, "created_by", None) == self.username:
             return
         self.require_aged()
 

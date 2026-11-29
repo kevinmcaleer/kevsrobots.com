@@ -85,8 +85,10 @@ from ..price_history import last_snapshot, record_price
 from ..snakie_parts import pin_map_stats, spec_from_definition, stored_definition, to_parts_yml
 from ..storage import generate_filename, read_file, save_file
 from ..parts_taxonomy import canonicalize, merge_for_suggestions
+from .. import points
 from ..schemas import (
     PartCreate,
+    PartShareResponse,
     PartSubmit,
     PartDetail,
     PartRelatedRef,
@@ -135,9 +137,15 @@ EDITABLE_SPEC_FIELDS = (
 # left out of search, the catalog and exact-name linking for everyone but
 # the person who sent it; its own page still works, since their project
 # links to it.
-UNREVIEWED_STATUSES = ("pending", "rejected")
+#
+# Since 2026-11-29 a submitted part starts ``private``: it's the maker's own,
+# for their projects, and nobody reviews it. "Share with everyone" (POST
+# /{slug}/share) sends it to review as ``pending`` and earns points (points.py).
+UNREVIEWED_STATUSES = ("private", "pending", "rejected")
 # How many parts one account may have waiting at once.
 MAX_PENDING_PER_USER = 25
+# How many parts of their own (not shared) one account may keep.
+MAX_PRIVATE_PER_USER = 500
 
 
 def listed_for(user: Optional[str]):
@@ -816,13 +824,15 @@ async def submit_part(
     writer: PartWriter = Depends(require_part_writer),
     session: AsyncSession = Depends(get_session),
 ) -> PartDetail:
-    """A part sent from the project editor's "New part" dialog, so a maker
-    can add the part they used without leaving their project.
+    """A part sent from the project editor (its Parts tab or the "New part"
+    dialog), so a maker can add the part they used without leaving their
+    project.
 
-    Any signed-in account (T&Cs accepted) may send one. It is ``pending``
-    until an admin approves it on /admin/parts/ (an admin's own goes
-    straight in as a ``draft``). The sender can link it, add its photos
-    and edit it meanwhile; nobody else finds it in search or the catalog.
+    Any signed-in account (T&Cs accepted) may send one. It is ``private``:
+    the sender's own, for their projects, which they can link, add photos,
+    a 3D model and pins to; nobody else finds it in search or the catalog.
+    Sharing it (POST /{slug}/share) sends it to review. An admin's own goes
+    straight in as a ``draft``.
     """
     user = writer.username
     is_admin = user in get_settings().admin_usernames_list
@@ -830,13 +840,13 @@ async def submit_part(
     if len(name) < 2:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Give the part a name")
     if not is_admin:
-        waiting = await session.scalar(
-            select(func.count(Part.id)).where(Part.created_by == user, Part.status == "pending")
+        own = await session.scalar(
+            select(func.count(Part.id)).where(Part.created_by == user, Part.status == "private")
         )
-        if (waiting or 0) >= MAX_PENDING_PER_USER:
+        if (own or 0) >= MAX_PRIVATE_PER_USER:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"You have {waiting} parts waiting for review. Please wait until some are approved before sending more.",
+                detail=f"You have {own} parts of your own. Share some with everyone, or remove ones you don't use, before adding more.",
             )
 
     links: list[dict] = []
@@ -863,7 +873,7 @@ async def submit_part(
         mpn=_clean(body.mpn),
         description_md=_clean(body.description_md),
         tags=_normalize_tags(body.tags),
-        status="draft" if is_admin else "pending",
+        status="draft" if is_admin else "private",
         category=category,
         family=_clean(body.family),
         manufacturer=_clean(body.manufacturer),
@@ -905,6 +915,42 @@ async def submit_part(
     await session.commit()
     await session.refresh(part)
     return await _part_detail(session, part)
+
+
+@router.post("/{slug}/share", response_model=PartShareResponse)
+async def share_part(
+    slug: str,
+    writer: PartWriter = Depends(require_part_writer),
+    session: AsyncSession = Depends(get_session),
+) -> PartShareResponse:
+    """Shares a part the caller added for their own projects with everyone:
+    it goes to review (``pending``), and joins the catalog once an admin
+    approves it. Sharing earns points, and more when it's approved. Sharing
+    a part that's already shared changes nothing."""
+    user = writer.username
+    part = await _get_part_by_slug(session, slug)
+    if part.created_by != user:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Only the person who added this part can share it")
+    awarded = 0
+    if part.status == "private":
+        waiting = await session.scalar(
+            select(func.count(Part.id)).where(Part.created_by == user, Part.status == "pending")
+        )
+        if (waiting or 0) >= MAX_PENDING_PER_USER:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"You have {waiting} parts waiting for review. Please wait until some are approved before sharing more.",
+            )
+        part.status = "pending"
+        part.updated_at = _now_naive_utc()
+        awarded = await points.award(session, user, "part_shared", part.slug)
+        await session.commit()
+        await session.refresh(part)
+    return PartShareResponse(
+        part=await _part_detail(session, part),
+        points_awarded=awarded,
+        points_total=await points.total(session, user),
+    )
 
 
 # --- related parts + family helpers ------------------------------------

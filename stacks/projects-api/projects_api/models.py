@@ -1313,6 +1313,30 @@ class UserBadge(Base):
     )
 
 
+# --- Points --------------------------------------------------------------
+#
+# Points a maker earns for helping the community (points.py): sharing a part
+# they added with everyone, and that part passing review. One row per award;
+# (user, reason, ref) is unique, so the same thing never pays twice.
+
+
+class UserPoints(Base):
+    __tablename__ = "user_points"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    points: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(String(40), nullable=False)
+    ref: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ux_user_points_award", "user_id", "reason", "ref", unique=True),
+    )
+
+
 # --- Feedback (issue #138) -----------------------------------------------
 #
 # User-submitted feedback from the floating widget on the public site.
