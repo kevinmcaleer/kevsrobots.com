@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import require_admin
 from ..db import get_session
+from .. import points
 from ..models import Part, PartPhoto, PartRevision, PartSupplier
 from ..schemas import PartDetail, PartPhotoReview, PartReviewItem, PartSupplierResponse, PinMapReviewItem
 from ..snakie_parts import PIN_MAP_SUMMARIES, pin_map_stats
@@ -304,6 +305,9 @@ async def _set_review_status(session: AsyncSession, slug: str, new_status: str) 
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"The part is already in the catalog ({part.status})")
     part.status = new_status
     part.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    # Its sender earns the rest of their points once it's in the catalog.
+    if new_status == "draft" and part.created_by:
+        await points.award(session, part.created_by, "part_approved", part.slug)
     await session.commit()
     await session.refresh(part)
     return await _part_detail(session, part)

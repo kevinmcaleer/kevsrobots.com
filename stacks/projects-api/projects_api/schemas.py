@@ -1162,6 +1162,30 @@ class PartSubmit(BaseModel):
     links: list[PartSupplierInput] = Field(default_factory=list, max_length=10)
 
 
+class PartShareResponse(BaseModel):
+    """A part shared with everyone (sent to review), and the points it earned."""
+
+    part: "PartDetail"
+    points_awarded: int = 0
+    points_total: int = 0
+
+
+class PointsAward(BaseModel):
+    points: int
+    reason: str
+    label: str
+    ref: Optional[str] = None
+    created_at: datetime
+
+
+class UserPointsResponse(BaseModel):
+    """A maker's points: the total and the latest awards."""
+
+    username: str
+    total: int
+    recent: list[PointsAward] = Field(default_factory=list)
+
+
 class PartReviewItem(BaseModel):
     """A submitted part in the admin review queue."""
 
@@ -1631,6 +1655,7 @@ class PartPhotoUpdate(BaseModel):
 
 # Resolve PartDetail's forward reference to PartPhotoResponse (defined above).
 PartDetail.model_rebuild()
+PartShareResponse.model_rebuild()
 
 
 # --- Parts talk pages (issue #122 Phase 2) -------------------------------

@@ -447,6 +447,7 @@ description: View a part in the catalog
     if (status === 'disputed') return '<span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i>disputed</span>';
     if (status === 'under_review') return '<span class="badge bg-warning text-dark">under review</span>';
     if (status === 'pending') return '<span class="badge bg-info text-dark"><i class="fas fa-hourglass-half me-1"></i>waiting for review</span>';
+    if (status === 'private') return '<span class="badge bg-light text-dark border"><i class="fas fa-lock me-1"></i>your own part, not shared</span>';
     if (status === 'rejected') return '<span class="badge bg-secondary">not in the catalog</span>';
     return '<span class="badge bg-secondary">draft</span>';
   }
