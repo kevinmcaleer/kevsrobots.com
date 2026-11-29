@@ -143,15 +143,44 @@
    * Snakie reports ([{ id, onBoard }]); `wired` is boardPins(robot).
    */
   function mismatches(file, pins, wired) {
+    var name = file || 'The code';
+    return unwiredPins(pins, wired).map(function (id) {
+      return name + ' uses ' + id + ', but nothing is wired to ' + id + '.';
+    });
+  }
+
+  /** The board pins in `pins` that nothing in `wired` connects to, once each. */
+  function unwiredPins(pins, wired) {
     var wiredKeys = {};
     Object.keys(wired).forEach(function (pin) { wiredKeys[pinKey(pin)] = pin; });
-    var name = file || 'The code';
+    var seen = {};
     var out = [];
     (pins || []).forEach(function (p) {
       if (!p || !p.id || p.onBoard === false || /^LED$/i.test(p.id)) return;
-      if (!wiredKeys[pinKey(p.id)]) out.push(name + ' uses ' + p.id + ', but nothing is wired to ' + p.id + '.');
+      var key = pinKey(p.id);
+      if (wiredKeys[key] || seen[key]) return;
+      seen[key] = true;
+      out.push(p.id);
     });
     return out;
+  }
+
+  /**
+   * The editor bar's groups: [{ file, pins }] for each file with pins that
+   * aren't wired, files merged by name (two boxes of main.py are one file).
+   */
+  function unwiredByFile(files, wired) {
+    var groups = [];
+    var byName = {};
+    (files || []).forEach(function (f) {
+      var name = f.file || 'The code';
+      var g = byName[name];
+      if (!g) { g = byName[name] = { file: name, pins: [] }; groups.push(g); }
+      unwiredPins(f.pins, wired).forEach(function (id) {
+        if (g.pins.indexOf(id) === -1) g.pins.push(id);
+      });
+    });
+    return groups.filter(function (g) { return g.pins.length; });
   }
 
   /** Wired signal pins that none of the page's code uses. */
@@ -492,29 +521,47 @@
       });
       return pending;
     }
+    var dismissedKey = null;
     function draw() {
       fresh().then(function (r) {
-        var lines = [];
+        var groups = [];
         if (r && Array.isArray(r.connections) && r.connections.length) {
-          var wired = boardPins(r);
-          Object.keys(byFrame).forEach(function (id) {
-            mismatches(byFrame[id].file, byFrame[id].pins, wired).forEach(function (line) {
-              if (lines.indexOf(line) === -1) lines.push(line);
-            });
-          });
+          groups = unwiredByFile(Object.keys(byFrame).map(function (id) { return byFrame[id]; }), boardPins(r));
         }
+        var key = JSON.stringify(groups);
         bar.replaceChildren();
-        bar.hidden = lines.length === 0;
-        lines.slice(0, 4).forEach(function (line) {
-          var p = document.createElement('div');
-          p.textContent = line;
-          bar.appendChild(p);
+        bar.hidden = groups.length === 0 || key === dismissedKey;
+        if (bar.hidden) return;
+        var count = 0;
+        groups.forEach(function (g) { count += g.pins.length; });
+        var icon = document.createElement('i');
+        icon.className = 'fas fa-plug';
+        icon.setAttribute('aria-hidden', 'true');
+        var text = document.createElement('span');
+        text.className = 'code-wiring-text';
+        var lead = document.createElement('span');
+        lead.textContent = 'The code uses ' + (count === 1 ? 'a pin' : count + ' pins') +
+          ' that nothing is wired to: ';
+        text.appendChild(lead);
+        groups.forEach(function (g, i) {
+          var item = document.createElement('span');
+          item.className = 'code-wiring-file';
+          var file = document.createElement('code');
+          file.textContent = g.file;
+          item.appendChild(file);
+          item.appendChild(document.createTextNode(' ' + g.pins.join(', ')));
+          if (i) text.appendChild(document.createTextNode(' \u00b7 '));
+          text.appendChild(item);
         });
-        if (lines.length > 4) {
-          var more = document.createElement('div');
-          more.textContent = 'And ' + (lines.length - 4) + ' more.';
-          bar.appendChild(more);
-        }
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn-close ms-auto';
+        close.setAttribute('aria-label', 'Hide');
+        close.title = 'Hide until it changes';
+        close.addEventListener('click', function () { dismissedKey = key; bar.hidden = true; });
+        bar.appendChild(icon);
+        bar.appendChild(text);
+        bar.appendChild(close);
       });
     }
     document.addEventListener('snakie:pins', function (e) {
@@ -528,6 +575,7 @@
 
   var api = {
     boardPins: boardPins, pinKey: pinKey, isSupply: isSupply, wireLabel: wireLabel, mismatches: mismatches,
+    unwiredPins: unwiredPins, unwiredByFile: unwiredByFile,
     unusedPins: unusedPins, parseRepo: parseRepo, pickFiles: pickFiles, cleanSvg: cleanSvg,
     wiringViewers: wiringViewers, codeSection: codeSection, watchWarnings: watchWarnings,
     hasRobot: hasRobot, robotSection: robotSection
