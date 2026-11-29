@@ -60,6 +60,20 @@ test('says which pins the code uses that nothing is wired to', () => {
   assert.deepEqual(L.unusedPins([{ id: 'GP15' }], wired), ['GP2']);
 });
 
+test('groups the pins nothing is wired to by file, once each', () => {
+  const wired = { GP2: [], GP15: [] };
+  const files = [
+    { file: 'main.py', pins: [{ id: 'GP0', onBoard: true }, { id: 'GP1', onBoard: true }, { id: 'GP0', onBoard: true }, { id: 'GP15', onBoard: true }] },
+    { file: 'sts_scan.py', pins: [{ id: 'GP0', onBoard: true }, { id: 'LED', onBoard: true }] },
+    { file: 'main.py', pins: [{ id: 'GP3', onBoard: true }] },
+    { file: 'ok.py', pins: [{ id: 'GP2', onBoard: true }] },
+  ];
+  assert.deepEqual(L.unwiredByFile(files, wired), [
+    { file: 'main.py', pins: ['GP0', 'GP1', 'GP3'] },
+    { file: 'sts_scan.py', pins: ['GP0'] },
+  ]);
+});
+
 test('reads a GitHub repository link, with a branch and folder', () => {
   assert.deepEqual(L.parseRepo('https://github.com/kevinmcaleer/burgerbot'), { owner: 'kevinmcaleer', name: 'burgerbot', ref: null, dir: '' });
   assert.deepEqual(L.parseRepo('https://github.com/kev/bot.git'), { owner: 'kev', name: 'bot', ref: null, dir: '' });
