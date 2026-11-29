@@ -12,6 +12,19 @@
   font-family: var(--font-ui, inherit);
 }
 
+/*
+ * In the editor the grid sits inside markdown-studio's editor (.mde), whose
+ * CSS has `.mde .row { display: flex; gap: .6rem; align-items: center }` for
+ * its own toolbar rows. That gap is added on top of Bootstrap's percentage
+ * column widths and gutters, so three 33.3% columns plus two gaps come to
+ * more than 100% and the third card wraps (and on tablets, the second).
+ * Undo it so the editor lays the cards out like the project page does.
+ */
+.mde .row.project-video-grid {
+  gap: 0;
+  align-items: stretch;
+}
+
 .project-video-grid a,
 .project-video-grid a:hover {
   color: inherit;
