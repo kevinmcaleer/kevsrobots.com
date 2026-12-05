@@ -483,3 +483,59 @@ async def test_import_sets_how_many_to_print(client, session, project_id) -> Non
     files = {f.filename: f for f in (await session.scalars(select(ProjectFile).where(ProjectFile.project_id == project_id))).all()}
     assert files["Rover-Track.stl"].print_qty == 3
     assert files["Rover-Wheel.stl"].print_qty == 1
+
+
+def tracks_zip() -> bytes:
+    """Two tracks of 16 links, each sent as one part: its links where they sit, and the link to print."""
+    import json
+    piece = binary_stl((0, 0, 0), (10, 4, 2), (0, 4, 2))
+    return make_zip(extra={
+        "models/Smars-Base.stl": piece,
+        "models/Smars-Link.stl": piece,
+        "models/Smars-Track 1 assembled.stl": piece,
+        "models/Smars-Track 2 assembled.stl": piece,
+        "assembly.json": json.dumps({"generator": "BetterCad", "parts": [
+            {"name": "Base", "file": "models/Smars-Base.stl", "position": [0, 0, 0]},
+            {"name": "Track 1 (16 × Link)", "file": "models/Smars-Track 1 assembled.stl", "position": [0, 40, 10],
+             "pieces": {"file": "models/Smars-Link.stl", "count": 16}},
+            {"name": "Track 2 (16 × Link)", "file": "models/Smars-Track 2 assembled.stl", "position": [0, -40, 10],
+             "pieces": {"file": "models/Smars-Link.stl", "count": 16}},
+        ]}).encode(),
+    })
+
+
+def test_a_patterns_copies_come_as_one_part_and_print_the_piece() -> None:
+    b = read(tracks_zip())
+    counts = bc.print_counts(b)
+    assert counts["models/Smars-Link.stl"] == 32 and "models/Smars-Track 1 assembled.stl" not in counts
+    assert bc.assembled_files(b) == {"models/Smars-Track 1 assembled.stl", "models/Smars-Track 2 assembled.stl"}
+    parts = bc.model_parts(b, lambda p: f"https://x/{p}")
+    # The link isn't a loose part of its own: the tracks show it.
+    assert [p["name"] for p in parts][:3] == ["Base", "Track 1 (16 × Link)", "Track 2 (16 × Link)"]
+    assert "https://x/models/Smars-Link.stl" not in {p["url"] for p in parts}
+
+
+def test_a_bad_pieces_entry_is_a_plain_part() -> None:
+    import json
+    piece = binary_stl((0, 0, 0), (10, 4, 2), (0, 4, 2))
+    b = read(make_zip(extra={
+        "models/A.stl": piece,
+        "assembly.json": json.dumps({"parts": [
+            {"name": "A", "file": "models/A.stl", "position": [0, 0, 0], "pieces": {"file": "models/Gone.stl", "count": 4}},
+        ]}).encode(),
+    }))
+    assert b.assembly.parts[0].pieces is None
+    assert bc.print_counts(b)["models/A.stl"] == 1
+
+
+@pytest.mark.asyncio
+async def test_import_prints_the_piece_not_the_assembled_track(client, session, project_id) -> None:
+    sent = (await send(client, project_id, data=tracks_zip())).json()
+    resp = await client.post(f"/api/projects/{project_id}/imports/{sent['id']}/apply", json={}, headers=make_auth_header())
+    assert resp.status_code == 200, resp.text
+    # Base, the two tracks, and the zip's loose Bracket.stl: no part a link.
+    assert resp.json()["parts"] == 4
+    files = {f.filename: f for f in (await session.scalars(select(ProjectFile).where(ProjectFile.project_id == project_id))).all()}
+    assert files["Smars-Link.stl"].print_qty == 32
+    assert files["Smars-Track 1 assembled.stl"].print_qty is None
+    assert "Print the piece" in (files["Smars-Track 1 assembled.stl"].description or "")

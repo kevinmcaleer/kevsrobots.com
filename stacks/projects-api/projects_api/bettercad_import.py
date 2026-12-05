@@ -66,6 +66,11 @@ class Placed:
     position: list[float]
     rotation: Optional[list[float]] = None
     link: Optional[str] = None
+    # A pattern's copies as one part (a track's links): ``path`` holds them
+    # all where they sit, to show; this STL is the piece to print, ``count``
+    # times. The project fits them in one step.
+    pieces: Optional[str] = None
+    count: int = 1
 
 
 @dataclass
@@ -238,9 +243,17 @@ def _assembly(raw: bytes, files: dict[str, bytes]) -> Assembly:
         pos = _vec(p.get("position"))
         if path not in files or pos is None:
             continue
+        pieces, count = None, 1
+        pc = p.get("pieces")
+        if isinstance(pc, dict) and isinstance(pc.get("file"), str):
+            piece = posixpath.normpath(pc["file"])
+            n = pc.get("count")
+            if piece in files and piece != path and isinstance(n, int) and not isinstance(n, bool) and 0 < n <= 1000:
+                pieces, count = piece, n
         out.parts.append(Placed(
             path=path, name=_text(p.get("name")), position=pos,
             rotation=_vec(p.get("rotation")), link=_text(p.get("link"), 80) or None,
+            pieces=pieces, count=count,
         ))
     joints = data.get("joints")
     for j in joints if isinstance(joints, list) else []:
@@ -406,7 +419,8 @@ def model_parts(bundle: Bundle, url_for: Callable[[str], Optional[str]]) -> list
     """
     asm = bundle.assembly
     placed = [p for p in asm.parts if _ext(p.path) == ".stl" and url_for(p.path)]
-    seen = {p.path for p in placed}
+    # A grouped part's piece is only to print: the group shows it.
+    seen = {p.path for p in placed} | {p.pieces for p in asm.parts if p.pieces}
     for path, content in bundle.files.items():
         if _ext(path) == ".stl" and path not in seen and url_for(path):
             box = stl_box(content)
@@ -489,11 +503,21 @@ def _hang(part: dict, parent_id: str, middle: dict[str, list[float]], turn: dict
 
 
 def print_counts(bundle: Bundle) -> dict[str, int]:
-    """How many of each STL to print: one per part BetterCad placed from it."""
+    """How many of each STL to print: one per part BetterCad placed from it,
+    and a grouped part's piece as many times as it has copies. A group's own
+    STL (its copies where they sit) isn't printed."""
     counts: dict[str, int] = {}
     for p in bundle.assembly.parts:
-        counts[p.path] = counts.get(p.path, 0) + 1
+        if p.pieces:
+            counts[p.pieces] = counts.get(p.pieces, 0) + p.count
+        else:
+            counts[p.path] = counts.get(p.path, 0) + 1
     return counts
+
+
+def assembled_files(bundle: Bundle) -> set[str]:
+    """The grouped parts' STLs: the copies where they sit, to show, not to print."""
+    return {p.path for p in bundle.assembly.parts if p.pieces}
 
 
 # What a part keeps from the model when BetterCad sends it again: how the
