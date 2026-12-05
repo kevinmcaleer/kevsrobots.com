@@ -1,0 +1,16 @@
+{%- comment -%}
+  Parts that moved into the shared catalogue (Snakie epic #1445): an older
+  /parts/view.html?slug=<id> (or edit.html) link goes to the part's page at
+  /parts/<id>/, matching its old names (aliases) too.
+{%- endcomment -%}
+{%- assign shared = site.data.snakie_parts.parts -%}
+{%- if shared -%}
+<script>
+(function () {
+  var map = { {%- for p in shared -%}{{ p.id | jsonify }}: {{ p.id | jsonify }},{%- for a in p.aliases -%}{{ a | jsonify }}: {{ p.id | jsonify }},{%- endfor -%}{%- endfor -%} };
+  var slug = new URLSearchParams(location.search).get('slug');
+  var to = slug && Object.prototype.hasOwnProperty.call(map, slug.toLowerCase()) ? map[slug.toLowerCase()] : null;
+  if (to) location.replace('/parts/' + encodeURIComponent(to) + '/' + location.hash);
+})();
+</script>
+{%- endif -%}
