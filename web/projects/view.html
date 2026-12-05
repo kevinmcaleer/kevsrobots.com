@@ -2159,9 +2159,13 @@ description: View project details
     // A video can't play on paper: its thumbnail and link instead.
     doc.querySelectorAll('.project-video-embed').forEach(box => {
       const frame = box.querySelector('iframe');
-      const id = frame && (frame.src.match(/\/embed\/([^?&#/]+)/) || [])[1];
+      const list = box.dataset.playlist;
+      const id = !list && frame && (frame.src.match(/\/embed\/([^?&#/]+)/) || [])[1];
       const p = document.createElement('p');
-      if (id) {
+      if (list) {
+        const href = ProjectEmbeds.playlistMarkdown(list);
+        p.innerHTML = '<small>Watch the playlist on YouTube: <a href="' + href + '">' + href + '</a></small>';
+      } else if (id) {
         const watch = 'https://www.youtube.com/watch?v=' + id;
         p.innerHTML = '<a href="' + watch + '"><img src="https://img.youtube.com/vi/' + id + '/hqdefault.jpg" alt="YouTube video"></a><br>' +
           '<small>Watch on YouTube: <a href="' + watch + '">' + watch + '</a></small>';
