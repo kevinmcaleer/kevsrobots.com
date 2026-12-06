@@ -1,0 +1,183 @@
+/* A part page from the shared parts catalogue (Snakie epic #1445). */
+
+.cpart {
+  --cp-surface: #ffffff;
+  --cp-surface-2: #f0eee6;
+  --cp-text: #141413;
+  --cp-muted: #5f5e58;
+  --cp-border: #e3e0d6;
+  --cp-ok: #2e6b3a;
+  --cp-ok-bg: #e6f1e7;
+  color: var(--cp-text);
+  max-width: 1120px;
+}
+
+.cpart-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--cp-muted);
+  text-decoration: none;
+}
+
+.cpart-head {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.cpart-photo {
+  background: var(--cp-surface-2);
+  border-radius: 12px;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.cpart-photo img {
+  max-width: 88%;
+  max-height: 88%;
+  object-fit: contain;
+}
+.cpart-photo-none {
+  padding: 1.5rem;
+  color: var(--cp-muted);
+  text-align: center;
+}
+
+.cpart-meta {
+  margin: 0 0 0.25rem;
+  color: var(--cp-muted);
+  font-size: 0.95rem;
+}
+.cpart-tier {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--cp-surface-2);
+  font-size: 0.85rem;
+}
+.cpart-tier-verified {
+  background: var(--cp-ok-bg);
+  color: var(--cp-ok);
+}
+
+.cpart-name {
+  margin: 0;
+  font-size: 2.25rem;
+}
+.cpart-credits {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--cp-muted);
+}
+.cpart-desc {
+  font-size: 1.1rem;
+}
+
+.cpart-works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cpart-works > span:first-child {
+  color: var(--cp-muted);
+  margin-right: 0.25rem;
+}
+.cpart-chip {
+  padding: 0.15rem 0.7rem;
+  border: 1px solid var(--cp-border);
+  border-radius: 999px;
+  background: var(--cp-surface);
+}
+.cpart-chip i {
+  color: var(--cp-ok);
+  font-size: 0.8em;
+}
+
+.cpart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+}
+.cpart-ver,
+.cpart-hint {
+  color: var(--cp-muted);
+  font-size: 0.9rem;
+}
+
+.cpart-section {
+  margin-top: 2.5rem;
+}
+.cpart-section h2 {
+  font-size: 1.4rem;
+}
+.cpart-pinview {
+  max-width: 640px;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cpart-pinview .snakie-embed {
+  height: auto;
+}
+.cpart-pintable {
+  max-width: 640px;
+}
+
+@media (max-width: 768px) {
+  .cpart-head {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .cpart-name {
+    font-size: 1.75rem;
+  }
+}
+
+/* The shared catalogue grid on /parts/. */
+.shared-parts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+.shared-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid #e3e0d6;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #141413;
+  text-decoration: none;
+}
+.shared-part:hover {
+  border-color: #b9b5a8;
+}
+.shared-part-img {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: #f0eee6;
+  overflow: hidden;
+}
+.shared-part-img img {
+  max-width: 85%;
+  max-height: 85%;
+  object-fit: contain;
+}
+.shared-part-name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.shared-part-meta {
+  color: #5f5e58;
+  font-size: 0.85rem;
+}
+.shared-part-meta i {
+  color: #2e6b3a;
+}

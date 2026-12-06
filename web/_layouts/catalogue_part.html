@@ -1,0 +1,116 @@
+---
+layout: content
+---
+{%- comment -%}
+  A part from the shared parts catalogue (github.com/kevinmcaleer/snakie-parts),
+  one page per part, made by _plugins/snakie_parts.rb (Snakie epic #1445).
+  What the index says is written into the page; the pin view, how-to notes,
+  buy links and discussion load in the browser.
+{%- endcomment -%}
+{%- assign p = page.part -%}
+{%- assign raw = "https://raw.githubusercontent.com/kevinmcaleer/snakie-parts/main/parts/" | append: p.id | append: "/" -%}
+{%- assign repo = "https://github.com/kevinmcaleer/snakie-parts" -%}
+{% include nav_projects.html %}
+<link rel="stylesheet" href="/assets/css/catalogue-part.css?v={{ site.time | date: '%s' }}">
+
+<div class="container py-4 cpart" data-part-id="{{ p.id }}" data-raw="{{ raw }}">
+  <a href="/parts/" class="cpart-back"><i class="fas fa-arrow-left"></i> Parts</a>
+
+  <div class="cpart-head">
+    <div class="cpart-photo">
+      {%- if p.image -%}
+      <img src="{{ raw }}{{ p.image }}" alt="{{ p.name }}" loading="lazy">
+      {%- else -%}
+      <div class="cpart-photo-none">No photo yet. <a href="{{ repo }}/tree/main/parts/{{ p.id }}">Add one</a> and you're credited on the part.</div>
+      {%- endif -%}
+    </div>
+
+    <div class="cpart-info">
+      <p class="cpart-meta">
+        {%- if p.tier == "verified" -%}
+        <span class="cpart-tier cpart-tier-verified" title="Checked by Kev"><i class="fas fa-check"></i> Verified</span>
+        {%- else -%}
+        <span class="cpart-tier" title="Added by the community and checked by Snakie">Community</span>
+        {%- endif -%}
+        {%- if p.family %} {{ p.family | capitalize }}{% endif -%}
+        {%- if p.manufacturer %} · {{ p.manufacturer }}{% endif -%}
+      </p>
+      <h1 class="cpart-name">{{ p.name }}</h1>
+      {%- if page.credit_line != "" %}
+      <p class="cpart-credits">{{ page.credit_line }}</p>
+      {%- endif %}
+      {%- if p.description %}
+      <p class="cpart-desc">{{ p.description }}</p>
+      {%- endif %}
+
+      {%- if p.worksWith and p.worksWith.size > 0 %}
+      <p class="cpart-works"><span>Works with</span>
+        {%- for b in p.worksWith -%}
+        {%- case b -%}{%- when "pico" -%}{%- assign bn = "Pico" -%}{%- when "esp32" -%}{%- assign bn = "ESP32" -%}{%- when "xiao" -%}{%- assign bn = "XIAO" -%}{%- else -%}{%- assign bn = b -%}{%- endcase -%}
+        <span class="cpart-chip"><i class="fas fa-check"></i> {{ bn }}</span>
+        {%- endfor -%}
+      </p>
+      {%- endif %}
+
+      <div class="cpart-actions">
+        <a class="btn btn-success" href="https://app.snakie.org/">Use it in Snakie</a>
+        <a class="btn btn-outline-secondary" href="{{ repo }}/edit/main/parts/{{ p.id }}/parts.yml">Improve this part</a>
+      </div>
+      <p class="cpart-ver">
+        {%- if p.version %}Version {{ p.version }}{% endif -%}
+        {%- if p.updated %} · updated {{ p.updated | date: "%-d %B %Y" }}{% endif -%}
+        {%- if p.usedIn %} · used in {{ p.usedIn }} project{% if p.usedIn != 1 %}s{% endif %}{% endif -%}
+        {%- if p.score %} · {{ p.score.done }} of {{ p.score.total }} things done{% endif -%}
+      </p>
+      <p class="cpart-hint">In Snakie, open Electronics, then the Parts catalogue, and search for “{{ p.name }}”. Improve this part opens the part's folder: change a file and GitHub turns it into a pull request. Snakie checks it, and small fixes go live on their own.</p>
+    </div>
+  </div>
+
+  <section class="cpart-section" id="cpart-pins" hidden>
+    <h2>Pins</h2>
+    <div class="cpart-pinview" id="cpart-pinview"></div>
+    <table class="table table-sm cpart-pintable"><thead><tr><th>Pin</th><th>Name</th><th>Type</th></tr></thead><tbody id="cpart-pinrows"></tbody></table>
+  </section>
+
+  <section class="cpart-section" id="cpart-help" hidden>
+    <h2>How to use it</h2>
+    <div id="cpart-help-body"></div>
+  </section>
+
+  <!-- Buy links, prices and links stay on kevsrobots, keyed by the part's id
+       (part-prices.js fills these, as on the older part pages). -->
+  <section class="cpart-section d-none" id="part-vendors-section">
+    <div class="d-flex align-items-center mb-2">
+      <h2 class="mb-0 me-auto">Where to buy</h2>
+      <label for="part-currency" class="small text-muted me-2">Prices in</label>
+      <select id="part-currency" class="form-select form-select-sm w-auto"></select>
+    </div>
+    <div id="part-vendors"></div>
+    <div id="part-price-chart"></div>
+    <p class="small text-muted mt-2 mb-0">Prices change. Converted prices use today's exchange rates.</p>
+  </section>
+  <section class="cpart-section d-none" id="part-alternatives-section">
+    <h2>Alternatives</h2>
+    <p class="small text-muted mb-2">This part isn't available everywhere right now. These related parts may do instead.</p>
+    <div id="part-alternatives"></div>
+  </section>
+  <section class="cpart-section d-none" id="part-techinfo-section">
+    <h2>Technical information</h2>
+    <ul id="part-techinfo" class="list-group"></ul>
+  </section>
+
+  <section class="cpart-section">
+    <h2>Talk about it</h2>
+    <p>Questions, tips and builds that use the {{ p.name }}: <a href="/parts/talk.html?slug={{ p.id }}">join the discussion</a>.</p>
+    {%- if p.aliases and p.aliases.size > 0 %}
+    <p class="cpart-hint">Also known as {{ p.aliases | join: ", " }}.</p>
+    {%- endif %}
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@18.1.2/lib/marked.umd.js"></script>
+<script src="/assets/js/project-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/currency-convert.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/part-prices.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/snakie-host.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/catalogue-part.js?v={{ site.time | date: '%s' }}"></script>

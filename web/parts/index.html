@@ -8,19 +8,38 @@ description: Browse and search the community parts catalog
 
 <link rel="stylesheet" href="/assets/css/project-editor.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/parts-catalog.css?v={{ site.time | date: '%s' }}">
+<link rel="stylesheet" href="/assets/css/catalogue-part.css?v={{ site.time | date: '%s' }}">
 
 <div class="container py-4">
   <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
     <div>
       <h1 class="mb-1"><i class="fas fa-cubes me-3 text-primary"></i> Parts Catalog</h1>
-      <p class="text-muted mb-0">A shared, community-edited catalog of the parts we use in projects.</p>
+      <p class="text-muted mb-0">One parts catalogue for Snakie, BetterCAD and kevsrobots. Fix a part anywhere and it's fixed everywhere.</p>
     </div>
     <div>
-      <a href="/parts/edit.html?new=1" id="new-part-btn" class="btn btn-sm btn-outline-primary d-none">
-        <i class="fas fa-plus me-1"></i> New part
+      <a href="https://github.com/kevinmcaleer/snakie-parts#what-a-part-needs" class="btn btn-sm btn-outline-primary">
+        <i class="fas fa-plus me-1"></i> Add a part
       </a>
     </div>
   </div>
+
+  {%- assign shared = site.data.snakie_parts.parts | sort: "name" -%}
+  {%- if shared and shared.size > 0 %}
+  <section class="shared-parts mb-5" aria-labelledby="shared-parts-title">
+    <h2 id="shared-parts-title" class="h4">The shared catalogue <span class="text-muted fs-6">{{ shared.size }} parts</span></h2>
+    <div class="shared-parts-grid">
+      {%- for p in shared %}
+      <a class="shared-part" href="/parts/{{ p.id }}/">
+        <span class="shared-part-img">{% if p.image %}<img src="https://raw.githubusercontent.com/kevinmcaleer/snakie-parts/main/parts/{{ p.id }}/{{ p.image }}" alt="" loading="lazy">{% endif %}</span>
+        <span class="shared-part-name">{{ p.name }}</span>
+        <span class="shared-part-meta">{% if p.tier == "verified" %}<i class="fas fa-check"></i> Verified{% else %}Community{% endif %}{% if p.family %} · {{ p.family | capitalize }}{% endif %}</span>
+      </a>
+      {%- endfor %}
+    </div>
+  </section>
+  <h2 class="h4">More parts from projects</h2>
+  <p class="text-muted">Parts people added from their projects here. They're moving into the shared catalogue.</p>
+  {%- endif %}
 
   <div id="parts-catalog"></div>
 </div>
@@ -30,7 +49,6 @@ description: Browse and search the community parts catalog
 <script>
 (function() {
   const API = 'https://projects.kevsrobots.com';
-  const newBtn = document.getElementById('new-part-btn');
 
   // Issue #265: the catalog, a shelf per category. ?category= and
   // ?family= (from a part page's chips) and ?q= start it filtered.
@@ -39,14 +57,5 @@ description: Browse and search the community parts catalog
     api: API,
     initial: { category: params.get('category'), family: params.get('family'), query: params.get('q') || '' },
   });
-
-  // Show the "New part" button if the user is logged in (server enforces age).
-  async function checkAuth() {
-    try {
-      const resp = await ProjectAuth.apiFetch(API + '/api/projects/my/list');
-      if (resp.ok) newBtn.classList.remove('d-none');
-    } catch (_) {}
-  }
-  checkAuth();
 })();
 </script>
