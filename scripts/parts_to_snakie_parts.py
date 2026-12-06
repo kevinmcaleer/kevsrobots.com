@@ -13,10 +13,12 @@ checks run on every part folder.
     python3 scripts/parts_to_snakie_parts.py ../snakie-parts
     python3 scripts/parts_to_snakie_parts.py ../snakie-parts --dry-run
     python3 scripts/parts_to_snakie_parts.py ../snakie-parts --with-photos
+    python3 scripts/parts_to_snakie_parts.py ../snakie-parts --include-drafts
 
 Photos are left out unless you pass --with-photos: people uploaded them to
 kevsrobots, and the catalogue is CC BY 4.0, so only bring them across once
-you're happy their licence allows it. Draft parts are skipped.
+you're happy their licence allows it. Draft parts are skipped unless you pass
+--include-drafts; they come in as Community parts like any other.
 
 Needs Python 3.9+ and network access to projects.kevsrobots.com (run it at
 home; the cloud can't reach the API).
@@ -69,6 +71,7 @@ def main():
     ap.add_argument("checkout", help="path to a snakie-parts checkout")
     ap.add_argument("--dry-run", action="store_true", help="list what would move, write nothing")
     ap.add_argument("--with-photos", action="store_true", help="bring each part's first photo too")
+    ap.add_argument("--include-drafts", action="store_true", help="bring draft parts too")
     args = ap.parse_args()
 
     have = known_ids(args.checkout)
@@ -83,8 +86,8 @@ def main():
         if slug in have:
             skipped.append((slug, "already in the shared catalogue"))
             continue
-        if part.get("status", "draft") == "draft":
-            skipped.append((slug, "still a draft"))
+        if part.get("status", "draft") == "draft" and not args.include_drafts:
+            skipped.append((slug, "still a draft (add --include-drafts to bring it)"))
             continue
         try:
             yml = get(f"/api/parts/{slug}/parts.yml")
