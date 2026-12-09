@@ -21,6 +21,7 @@ stages:
   - Intermediate level MicroPython
   further:
   - Talking to the World - Working with I2C and SPI
+  - MicroPython Displays - OLEDs, SPI Screens and PicoGraphics
   - MicroPython Robotics Projects with the Raspberry Pi Pico
   - Getting Started with C on the Raspberry Pi Pico
   - Introduction to Rust

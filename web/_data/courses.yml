@@ -561,6 +561,25 @@
   name: Learn MicroPython - The basics
   video: TkuDQ-SzXwU
 - author: Kevin McAleer
+  cover: /learn/micropython_displays/assets/cover.jpg
+  date_published: 2026-12-09
+  description: 'Put a screen on your Raspberry Pi Pico. Learn how small displays work,
+    drive SSD1306 and SH1106 OLEDs over I2C and SPI with framebuf, then move up to
+    colour with Pimoroni''s PicoGraphics library, while you build Robot Dash: a status
+    screen for a robot with a face, a distance gauge and an uptime line.'
+  duration: 1h 56m
+  groups:
+  - micropython
+  - pico
+  - electronics
+  lessons: 15
+  level: intermediate
+  link: /learn/micropython_displays/00_intro.html
+  name: MicroPython Displays - OLEDs, SPI Screens and PicoGraphics
+  projects:
+  - /projects/burgerbot/index.html
+  video: K0X4W09tiEA
+- author: Kevin McAleer
   cover: /learn/micropython_gpio/assets/raspberry_pi_pico_gpio.jpg
   date_published: 2023-04-14
   description: Master the use of GPIO pins on the Raspberry Pi Pico with MicroPython.
