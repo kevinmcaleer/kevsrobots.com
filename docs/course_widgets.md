@@ -113,6 +113,15 @@ Two sliders (number of testers, 1 to 15, and the share of problems one tester fi
 {% include five_users.html users="3" rate="31" %}
 ```
 
+## PIO clock calculator
+
+For PIO lessons. Three inputs: the state machine frequency, the number of cycles one repeat of the program takes, and the board (RP2040 at 125 MHz or RP2350 at 150 MHz). Shows how long one cycle lasts, how long a repeat takes and how often it happens, and the clock divider. Warns below the slowest clock the board can make (1908 Hz on an RP2040, from the MicroPython `rp2.StateMachine` docs) and above the system clock.
+
+```liquid
+{% include pio_clock.html %}
+{% include pio_clock.html freq="2000" cycles="320" %}
+```
+
 ## Tips
 
 - Put a widget straight after the paragraph that explains the idea, and follow it with one sentence saying what to try.

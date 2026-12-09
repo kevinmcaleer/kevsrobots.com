@@ -133,6 +133,7 @@
     if (!isProgram(code)) return null;
     if (/\binput\s*\(/.test(code)) return null;
     var mods = imports(code);
+    if (mods.indexOf('rp2') !== -1) return null;
     for (var i = 0; i < mods.length; i++) {
       if (NO_RUN_MODULES.indexOf(mods[i]) !== -1) return null;
     }
@@ -150,6 +151,11 @@
     if (!isProgram(code)) return 'This isn’t a whole program, so there’s nothing to run.';
     if (/\binput\s*\(/.test(code)) return 'This program waits for you to type, so it runs best in Snakie.';
     var mods = imports(code);
+    // The board in the page has no rp2 module, so a PIO program can't run here.
+    // Snakie's PIO workbench steps it one clock cycle at a time instead.
+    if (mods.indexOf('rp2') !== -1) {
+      return 'This is a PIO program, and the board in this page can’t run PIO. Open it in Snakie and press Step through it to watch it run one clock cycle at a time.';
+    }
     for (var i = 0; i < mods.length; i++) {
       if (NO_RUN_MODULES.indexOf(mods[i]) !== -1) {
         return 'This program uses ' + mods[i] + ', which needs a real board or computer, not a browser tab.';

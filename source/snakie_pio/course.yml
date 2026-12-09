@@ -1,0 +1,64 @@
+- name: "PIO on the Pico - Step Through It in Snakie"
+  author: Kevin McAleer
+  date_created: 2026-12-09
+  date_published: 2026-12-09
+  level: intermediate
+  layout: course
+  cover: assets/cover.jpg
+  video: QVe9meIHZtk
+  groups:
+      - micropython
+      - pico
+      - robots
+  description: >-
+    The Raspberry Pi Pico has tiny co-processors called PIO state machines that switch pins with perfect timing while Python gets on with something else.
+    Learn to write PIO programs in MicroPython and watch them run one clock cycle at a time in Snakie's PIO workbench, no board needed,
+    then build a robot bumper that times an ultrasonic echo and lights a NeoPixel strip, both in PIO.
+  outcomes:
+    - Explain what a PIO state machine is, and when to use one instead of Python, PWM or a hardware bus
+    - Write a PIO program with set, nop, jmp, wait, in, out, push, pull, mov and irq, plus delays and side-set
+    - Step a program one clock cycle at a time in Snakie's PIO workbench, with breakpoints, rewind and a timing diagram
+    - Work out a state machine's frequency and the timing of every pulse, and measure it on the timing diagram
+    - Pass data between Python and PIO through the FIFOs, and signal Python with an IRQ
+    - Build a PIO bumper that times an HC-SR04 echo and drives a NeoPixel strip on two state machines
+  prerequisites:
+    - Learn MicroPython - The basics (variables, loops, functions)
+    - Getting Started with Snakie
+    - Helpful, Raspberry Pi Pico with MicroPython - GPIO Mastery
+  you_need:
+    - Snakie in a web browser (app.snakie.org) or the Snakie desktop app, version 0.94.15 or later
+    - Nothing else for the workbench lessons, which need no board
+    - For the real runs, a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W with MicroPython, a breadboard and jumper wires
+    - An LED and a 220 ohm resistor, a push button, an HC-SR04 ultrasonic sensor (or the 3.3 V HC-SR04P), a 1 kilohm and a 2 kilohm resistor, and a strip of 8 WS2812 NeoPixels
+  content:
+  - section:
+      name: Introduction
+      content:
+      - 00_intro.md
+      - 01_what_is_pio.md
+      - 02_meet_the_workbench.md
+  - section:
+      name: Pins and Time
+      content:
+      - 03_first_program_blink.md
+      - 04_loops_with_x_and_y.md
+      - 05_the_timing_diagram.md
+  - section:
+      name: Data In and Out
+      content:
+      - 06_pull_and_out.md
+      - 07_side_set_serial.md
+      - 08_in_push_and_the_rx_fifo.md
+      - 09_wait_and_the_jmp_pin.md
+      - 10_autopull_and_neopixels.md
+      - 11_irq_talking_to_python.md
+  - section:
+      name: Working Like a Pro
+      content:
+      - 12_debugging_pio.md
+      - 13_when_to_use_pio.md
+  - section:
+      name: Project
+      content:
+      - 14_project_pio_bumper.md
+      - 15_summary.md

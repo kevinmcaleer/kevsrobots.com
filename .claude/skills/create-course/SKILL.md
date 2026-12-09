@@ -169,7 +169,7 @@ What it does for every ```` ```python ```` block and `{% capture snakie_code %}`
 
 1. **Parses** it as Python 3.
 2. **Checks MicroPython APIs** against the Pico (rp2) firmware: `time`, `machine` and `os` attributes, `tm_*` on `localtime()`, CPython-only imports (`datetime`, `statistics`, `threading`, `RPi.GPIO`, ...), `print(flush=True)`.
-3. **Runs** MicroPython blocks on the real MicroPython interpreter with strict stand-ins for `machine`, `rp2`, `neopixel` and `dht` that only have the methods the Pico has, so `ADC.read()` or `PWM.duty()` fail just as on the board. `while True:` loops stop after a few `sleep()` calls; sensors return plausible readings.
+3. **Runs** MicroPython blocks on the real MicroPython interpreter with strict stand-ins for `machine`, `rp2`, `neopixel` and `dht` that only have the methods the Pico has, so `ADC.read()` or `PWM.duty()` fail just as on the board. `while True:` loops stop after a few `sleep()` calls; sensors return plausible readings. `@rp2.asm_pio` programs go through MicroPython's own PIO assembler (copied from `rp2.py`), so a delay too long for the side-set, an unknown label or a program over 32 instructions is an error. For PIO lessons, also step every program in Snakie's PIO workbench (see the `snakie_pio` course): the checker proves a program assembles, not that its timing is right.
 
 A block is MicroPython if it imports `machine`/`rp2`/`network`/etc., or the course is in the `micropython` or `pico` group. For a course that mixes computer-side Python with Pico code (simulations, pyserial, Flask), put `code_target: cpython` in the front matter of the computer-side lessons (or in `course.yml` for the whole course).
 

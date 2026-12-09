@@ -1156,6 +1156,24 @@
   name: Make Your Own Parts and Boards in Snakie
   video: QVe9meIHZtk
 - author: Kevin McAleer
+  cover: /learn/snakie_pio/assets/cover.jpg
+  date_published: 2026-12-09
+  description: The Raspberry Pi Pico has tiny co-processors called PIO state machines
+    that switch pins with perfect timing while Python gets on with something else.
+    Learn to write PIO programs in MicroPython and watch them run one clock cycle
+    at a time in Snakie's PIO workbench, no board needed, then build a robot bumper
+    that times an ultrasonic echo and lights a NeoPixel strip, both in PIO.
+  duration: 1h 39m
+  groups:
+  - micropython
+  - pico
+  - robots
+  lessons: 16
+  level: intermediate
+  link: /learn/snakie_pio/00_intro.html
+  name: PIO on the Pico - Step Through It in Snakie
+  video: QVe9meIHZtk
+- author: Kevin McAleer
   cover: /learn/snakie_plugins/assets/cover.jpg
   date_published: 2026-11-21
   description: Write your own Snakie plugins in plain Python. Build ClubKit, a toolkit
