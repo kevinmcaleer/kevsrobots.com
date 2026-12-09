@@ -1,0 +1,11 @@
+{%- comment -%}
+  PIO clock calculator: state machine frequency and cycles per repeat in,
+  time per cycle, repeat time and repeats per second out. See docs/course_widgets.md.
+
+    {% include pio_clock.html %}
+    {% include pio_clock.html freq="2000" cycles="320" %}
+{%- endcomment -%}
+<div data-kr-widget="pio-clock" data-freq="{{ include.freq | default: '2000' | escape }}" data-cycles="{{ include.cycles | default: '320' | escape }}">
+<p><em>This calculator needs JavaScript. By hand: one cycle lasts 1 divided by the frequency. A loop of N cycles repeats every N divided by the frequency seconds. On an RP2040 at 125 MHz the slowest a state machine can run is 1908 Hz.</em></p>
+</div>
+{% include course_widget_assets.html %}

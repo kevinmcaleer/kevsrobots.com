@@ -6116,6 +6116,101 @@
     ]
   },
   {
+    "slug": "snakie_pio",
+    "name": "PIO on the Pico - Step Through It in Snakie",
+    "description": "The Raspberry Pi Pico has tiny co-processors called PIO state machines that switch pins with perfect timing while Python gets on with something else. Learn to write PIO programs in MicroPython and watch them run one clock cycle at a time in Snakie's PIO workbench, no board needed, then build a robot bumper that times an ultrasonic echo and lights a NeoPixel strip, both in PIO.",
+    "cover": "assets/cover.jpg",
+    "author": "Kevin McAleer",
+    "date_published": "2026-12-09",
+    "groups": [
+      "micropython",
+      "pico",
+      "robots"
+    ],
+    "lessons": [
+      {
+        "file": "00_intro.md",
+        "section": "Introduction",
+        "url": "/learn/snakie_pio/00_intro.html"
+      },
+      {
+        "file": "01_what_is_pio.md",
+        "section": "Introduction",
+        "url": "/learn/snakie_pio/01_what_is_pio.html"
+      },
+      {
+        "file": "02_meet_the_workbench.md",
+        "section": "Introduction",
+        "url": "/learn/snakie_pio/02_meet_the_workbench.html"
+      },
+      {
+        "file": "03_first_program_blink.md",
+        "section": "Pins and Time",
+        "url": "/learn/snakie_pio/03_first_program_blink.html"
+      },
+      {
+        "file": "04_loops_with_x_and_y.md",
+        "section": "Pins and Time",
+        "url": "/learn/snakie_pio/04_loops_with_x_and_y.html"
+      },
+      {
+        "file": "05_the_timing_diagram.md",
+        "section": "Pins and Time",
+        "url": "/learn/snakie_pio/05_the_timing_diagram.html"
+      },
+      {
+        "file": "06_pull_and_out.md",
+        "section": "Data In and Out",
+        "url": "/learn/snakie_pio/06_pull_and_out.html"
+      },
+      {
+        "file": "07_side_set_serial.md",
+        "section": "Data In and Out",
+        "url": "/learn/snakie_pio/07_side_set_serial.html"
+      },
+      {
+        "file": "08_in_push_and_the_rx_fifo.md",
+        "section": "Data In and Out",
+        "url": "/learn/snakie_pio/08_in_push_and_the_rx_fifo.html"
+      },
+      {
+        "file": "09_wait_and_the_jmp_pin.md",
+        "section": "Data In and Out",
+        "url": "/learn/snakie_pio/09_wait_and_the_jmp_pin.html"
+      },
+      {
+        "file": "10_autopull_and_neopixels.md",
+        "section": "Data In and Out",
+        "url": "/learn/snakie_pio/10_autopull_and_neopixels.html"
+      },
+      {
+        "file": "11_irq_talking_to_python.md",
+        "section": "Data In and Out",
+        "url": "/learn/snakie_pio/11_irq_talking_to_python.html"
+      },
+      {
+        "file": "12_debugging_pio.md",
+        "section": "Working Like a Pro",
+        "url": "/learn/snakie_pio/12_debugging_pio.html"
+      },
+      {
+        "file": "13_when_to_use_pio.md",
+        "section": "Working Like a Pro",
+        "url": "/learn/snakie_pio/13_when_to_use_pio.html"
+      },
+      {
+        "file": "14_project_pio_bumper.md",
+        "section": "Project",
+        "url": "/learn/snakie_pio/14_project_pio_bumper.html"
+      },
+      {
+        "file": "15_summary.md",
+        "section": "Project",
+        "url": "/learn/snakie_pio/15_summary.html"
+      }
+    ]
+  },
+  {
     "slug": "snakie_plugins",
     "name": "Extend Snakie with Python Plugins",
     "description": "Write your own Snakie plugins in plain Python. Build ClubKit, a toolkit for a robot club, with commands that read and change code, a linter with one-click fixes that catches MicroPython mistakes as you type, and custom blocks for your own robot.",
