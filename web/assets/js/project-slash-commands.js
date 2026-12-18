@@ -369,7 +369,7 @@
     if (videos) {
       delete videos.insert;
       videos.hidden = () => false;
-      videos.keywords = videos.keywords.concat(['embed', 'player']);
+      videos.keywords = videos.keywords.concat(['embed', 'player', 'playlist']);
       const insertVideos = (view, list) => {
         // Inside a block already: just its lines.
         const lineNo = view.state.doc.lineAt(view.state.selection.main.head).number - 1;
@@ -382,10 +382,33 @@
         const heading = sectionsIn(view.state).has('videos') ? '' : '# ' + window.ProjectSections.get('videos').heading + '\n\n';
         insertAtCursor(view, heading + window.ProjectEmbeds.videoBlock(list), true);
       };
+      // A playlist goes in as its link on a line of its own, which the
+      // project page shows as YouTube's playlist player. Not inside a
+      // `::: videos` block, whose lines are single videos: after it.
+      const insertPlaylist = (view, listId) => {
+        const lineNo = view.state.doc.lineAt(view.state.selection.main.head).number - 1;
+        const block = window.ProjectEmbeds.findVideoBlocks(view.state.doc.toString())
+          .find(b => lineNo >= b.open && lineNo <= b.close);
+        if (block) {
+          const end = view.state.doc.line(block.close + 1).to;
+          view.dispatch({ selection: { anchor: end } });
+        }
+        const heading = sectionsIn(view.state).has('videos') ? '' : '# ' + window.ProjectSections.get('videos').heading + '\n\n';
+        insertAtCursor(view, heading + window.ProjectEmbeds.playlistMarkdown(listId) + '\n', true);
+      };
       videos.run = view => openPicker(view, {
-        placeholder: 'Paste one or more YouTube links…',
+        placeholder: 'Paste one or more YouTube links, or a playlist…',
         empty: 'Paste a YouTube link to add videos',
         free: q => {
+          const list = q.split(/\s+/).map(w => window.ProjectEmbeds.youTubePlaylistId(w)).find(Boolean);
+          if (list) {
+            return {
+              label: 'Add this playlist',
+              detail: 'Shown as YouTube\u2019s playlist player on the project page',
+              icon: ICONS.video,
+              pick: () => insertPlaylist(view, list),
+            };
+          }
           const ids = Array.from(new Set(q.split(/\s+/).map(w => window.ProjectEmbeds.youTubeId(w)).filter(Boolean)));
           return ids.length ? {
             label: ids.length === 1 ? 'Add this video' : 'Add these ' + ids.length + ' videos',

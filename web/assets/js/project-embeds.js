@@ -3,7 +3,9 @@
 // A YouTube link on a line of its own plays inline, the way it does in most
 // editors. It stays a plain link in the Markdown, so the text still reads
 // well anywhere else. `/video` in the editor writes one; the view page and
-// the editor's preview both call embedVideos() after rendering.
+// the editor's preview both call embedVideos() after rendering. A playlist
+// link (youtube.com/playlist?list=…, or a /show/VL… page) on its own line
+// plays the same way, in YouTube's playlist player.
 //
 // Videos are a `::: videos` block of YouTube links, one or several, shown
 // as a group of thumbnail cards (videoCards), like the video cards across
@@ -48,6 +50,8 @@
         candidate = url.searchParams.get('v');
       } else if (p.startsWith('/embed/')) {
         candidate = p.slice('/embed/'.length).split('/', 1)[0];
+        // /embed/videoseries?list=… is a playlist (youTubePlaylistId).
+        if (candidate === 'videoseries') candidate = null;
       } else if (p.startsWith('/shorts/')) {
         candidate = p.slice('/shorts/'.length).split('/', 1)[0];
       } else if (p.startsWith('/v/')) {
@@ -57,27 +61,63 @@
     return (candidate && YT_ID_RE.test(candidate)) ? candidate : null;
   }
 
+  // A YouTube playlist's id from a playlist link, else null:
+  //   https://www.youtube.com/playlist?list=PL…
+  //   https://www.youtube.com/embed/videoseries?list=PL…
+  //   https://www.youtube.com/show/VLPL…   (a course / show page: "VL" + the id)
+  // A watch link that also has &list= stays a single video (youTubeId).
+  const YT_LIST_RE = /^[A-Za-z0-9_-]{10,64}$/;
+
+  function youTubePlaylistId(s) {
+    if (!s) return null;
+    let url;
+    try { url = new URL(String(s).trim()); } catch (_) { return null; }
+    let host = url.hostname.toLowerCase();
+    if (host.startsWith('www.')) host = host.slice(4);
+    if (host !== 'youtube.com' && host !== 'm.youtube.com' && host !== 'music.youtube.com') return null;
+    const p = url.pathname.replace(/\/+$/, '');
+    let candidate = null;
+    if (p === '/playlist' || p === '/embed/videoseries') {
+      candidate = url.searchParams.get('list');
+    } else if (p.startsWith('/show/')) {
+      candidate = p.slice('/show/'.length).split('/', 1)[0].replace(/^VL/, '');
+    }
+    return (candidate && YT_LIST_RE.test(candidate)) ? candidate : null;
+  }
+
+  // The link the editor writes for a playlist, on its own line.
+  function playlistMarkdown(listId) {
+    return 'https://www.youtube.com/playlist?list=' + listId;
+  }
+
   // The Markdown `/video` inserts: the watch URL, on its own line.
   function videoMarkdown(id) {
     return 'https://www.youtube.com/watch?v=' + id;
   }
 
   // Swaps each paragraph that is nothing but a YouTube URL (a bare one, or
-  // a link whose text is its URL) for a 16:9 player.
+  // a link whose text is its URL) for a 16:9 player. A playlist link gets
+  // YouTube's playlist player: the first video, with the playlist's videos
+  // in its menu.
   function embedVideos(root) {
     root.querySelectorAll('p').forEach(p => {
       const text = p.textContent.trim();
       if (!/^https?:\/\/\S+$/.test(text)) return;
       const kids = p.children;
       if (kids.length > 1 || (kids.length === 1 && kids[0].tagName !== 'A')) return;
+      if (!/^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\//i.test(text)) return;
       const id = youTubeId(text);
-      if (!id || !/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(text)) return;
+      const list = id ? null : youTubePlaylistId(text);
+      if (!id && !list) return;
       const box = document.createElement('div');
       box.className = 'ratio ratio-16x9 mb-3 project-video-embed';
+      if (list) box.dataset.playlist = list;
       const frame = document.createElement('iframe');
       frame.className = 'rounded-1';
-      frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(id);
-      frame.title = 'YouTube video';
+      frame.src = id
+        ? 'https://www.youtube.com/embed/' + encodeURIComponent(id)
+        : 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(list);
+      frame.title = id ? 'YouTube video' : 'YouTube playlist';
       frame.setAttribute('frameborder', '0');
       frame.setAttribute('allowfullscreen', '');
       frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
@@ -745,7 +785,7 @@
   window.ProjectEmbeds = {
     betterCadToken, betterCadMarkdown, embedModels,
     snakieSource, embedCode, loadSnakieEmbed, snakieBlockOptions, snakieBlockMarkdown, renderSnakieBlock, snakieBlockWithSizes, snakieBlockWithLink, snakieBlockWithFlag,
-    youTubeId, videoMarkdown, embedVideos, animatedVideos, videoTableItems, videoCards,
+    youTubeId, youTubePlaylistId, playlistMarkdown, videoMarkdown, embedVideos, animatedVideos, videoTableItems, videoCards,
     videoFromLine, videoBlockItems, videoLine, videoBlock, findVideoBlocks, renderVideoBlocks, markedExtension,
   };
 })();

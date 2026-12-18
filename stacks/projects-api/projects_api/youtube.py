@@ -93,6 +93,9 @@ def extract_youtube_id(url_or_id: str) -> str:
         # /embed/<id>
         elif path.startswith("/embed/"):
             candidate = path[len("/embed/"):].split("/", 1)[0]
+            # /embed/videoseries?list=… is a playlist, not a video.
+            if candidate == "videoseries":
+                candidate = None
         # /shorts/<id>
         elif path.startswith("/shorts/"):
             candidate = path[len("/shorts/"):].split("/", 1)[0]
