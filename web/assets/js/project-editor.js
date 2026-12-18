@@ -3727,9 +3727,12 @@
       .replace(/>/g, '&gt;');
   }
 
-  // A short note at the top right that goes by itself.
+  // A short note that goes by itself.
   // ``action`` adds a link ({ href, label }) or a button ({ onClick, label }).
+  // Notifications go to the editor's one corner (kr-corner.js), above
+  // the Project Completeness panel, so they never sit on top of it.
   function showToast(message, action) {
+    if (window.KrCorner) return window.KrCorner.note({ text: message, action, tone: /^(Couldn|Can.t|That isn)/.test(message) ? 'warn' : 'ok' });
     let toast = document.getElementById('editor-toast');
     if (!toast) {
       toast = document.createElement('div');
@@ -3773,6 +3776,7 @@
     const msg = dateStr
       ? `You need to have had an account for at least 14 days before editing parts. Try again on ${dateStr}.`
       : `You need to have had an account for at least 14 days before editing parts. Please try again later.`;
+    if (window.KrCorner) { window.KrCorner.note({ text: msg, tone: 'warn', timeout: 8000, key: 'parts-age' }); return; }
     let toast = document.getElementById('parts-age-alert');
     if (!toast) {
       toast = document.createElement('div');
@@ -4995,6 +4999,7 @@
     openAtPageFromLink();
     restoreFromLink();
     const completenessCard = document.getElementById('completeness-card');
+    if (completenessCard && window.KrCorner) window.KrCorner.mount(completenessCard);
     if (completenessCard && !completenessClosed) completenessCard.classList.remove('d-none');
     recomputeCompleteness();
   }
