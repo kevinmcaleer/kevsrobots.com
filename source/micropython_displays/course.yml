@@ -1,0 +1,70 @@
+- name: MicroPython Displays - OLEDs, SPI Screens and PicoGraphics
+  author: Kevin McAleer
+  date_created: 2026-12-09
+  date_published: 2026-12-09
+  level: intermediate
+  layout: course
+  cover: assets/cover.jpg
+  video: K0X4W09tiEA
+  groups:
+    - micropython
+    - pico
+    - electronics
+  description: >-
+    Put a screen on your Raspberry Pi Pico. Learn how small displays work, drive SSD1306 and SH1106
+    OLEDs over I2C and SPI with framebuf, then move up to colour with Pimoroni's PicoGraphics library,
+    while you build Robot Dash: a status screen for a robot with a face, a distance gauge and an
+    uptime line.
+  outcomes:
+    - Explain how a framebuffer, a bus and a driver chip turn your code into pixels, and work out how much RAM a screen needs
+    - Choose between I2C and SPI for a screen, and wire and drive SSD1306 and SH1106 OLEDs from MicroPython
+    - Draw text, shapes, bitmaps and smooth animation with framebuf, and look after an OLED so it doesn't burn in
+    - Spot and fix the SH1106 "SSD1306 compatible" trap
+    - Use Pimoroni's PicoGraphics for colour screens, pens, fonts and buttons, and pick a pen type that fits in RAM
+    - Write drawing code that works on any screen by passing the display in as an argument
+  prerequisites:
+    - Learn MicroPython - The basics (variables, loops, functions)
+    - MicroPython GPIO, for buttons and pins
+    - Helpful, Talking to the World - Working with I2C and SPI
+  you_need:
+    - A Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W with a USB cable, and Thonny or Snakie
+    - A 0.96 inch 128x64 SSD1306 I2C OLED (four pins)
+    - Optional, a 7-pin SPI SSD1306 OLED and a 1.3 inch SH1106 OLED
+    - A 10k potentiometer, a breadboard and jumper wires
+    - For the colour lessons, a Pimoroni Pico Display Pack (1.14 inch, 240x135) and Pimoroni's MicroPython firmware
+  projects:
+    - /projects/burgerbot/index.html
+  content:
+    - section:
+        name: Introduction
+        content:
+          - 00_intro.md
+    - section:
+        name: How screens work
+        content:
+          - 01_how_small_displays_work.md
+          - 02_i2c_or_spi_for_a_screen.md
+    - section:
+        name: Mono OLEDs with framebuf
+        content:
+          - 03_wiring_an_ssd1306.md
+          - 04_drawing_with_framebuf.md
+          - 05_icons_and_bitmaps.md
+          - 06_animation_and_speed.md
+          - 07_the_sh1106_trap.md
+    - section:
+        name: SPI and the mono Robot Dash
+        content:
+          - 08_spi_oleds.md
+          - 09_project_robot_dash_mono.md
+    - section:
+        name: Colour with PicoGraphics
+        content:
+          - 10_meet_picographics.md
+          - 11_colour_pens_and_memory.md
+          - 12_picographics_on_other_screens.md
+          - 13_project_robot_dash_colour.md
+    - section:
+        name: Summary
+        content:
+          - 14_summary.md

@@ -113,6 +113,25 @@ Two sliders (number of testers, 1 to 15, and the share of problems one tester fi
 {% include five_users.html users="3" rate="31" %}
 ```
 
+## OLED icon painter
+
+For display lessons. A grid of pixels (16 x 16 by default) the reader paints with the mouse or keyboard. It writes the `bytearray` and the `framebuf.FrameBuffer(...)` line for the icon in `MONO_HLSB` (8 pixels across per byte, leftmost in the top bit) or `MONO_VLSB` (8 pixels down per byte, top pixel in the bottom bit, the SSD1306's own layout), with Copy.
+
+```liquid
+{% include oled_painter.html %}
+{% include oled_painter.html width="24" height="16" name="WHEEL" %}
+```
+
+Width and height are 8 to 32, rounded up to a multiple of 8. The byte layouts follow MicroPython's framebuf docs.
+
+## Pen colours
+
+For PicoGraphics lessons. A colour picker (and five presets) showing what `create_pen(r, g, b)` keeps in `PEN_RGB565` and `PEN_RGB332`, with swatches and the packed bits. The masks are the ones in Pimoroni's `pico_graphics.hpp` (`RGB::to_rgb565`, `RGB::to_rgb332`): the low bits are dropped, no rounding.
+
+```liquid
+{% include pen_colours.html %}
+```
+
 ## Tips
 
 - Put a widget straight after the paragraph that explains the idea, and follow it with one sentence saying what to try.

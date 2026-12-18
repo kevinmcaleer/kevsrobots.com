@@ -1,0 +1,14 @@
+{%- comment -%}
+  OLED icon painter: paint a 1-bit icon and copy MicroPython framebuf code
+  for it, in MONO_HLSB or MONO_VLSB. See docs/course_widgets.md.
+
+    {% include oled_painter.html %}
+    {% include oled_painter.html width="24" height="16" name="WHEEL" %}
+
+  width, height: 8 to 32, rounded up to a multiple of 8 (default 16 x 16)
+  name:          the Python variable name (default ICON)
+{%- endcomment -%}
+<div data-kr-widget="oled-painter"{% if include.width %} data-width="{{ include.width | escape }}"{% endif %}{% if include.height %} data-height="{{ include.height | escape }}"{% endif %}{% if include.name %} data-name="{{ include.name | escape }}"{% endif %}>
+<p><em>The icon painter needs JavaScript. Without it, draw your icon on squared paper and write each row of 8 pixels as one byte, leftmost pixel in the top bit (MONO_HLSB).</em></p>
+</div>
+{% include course_widget_assets.html %}
