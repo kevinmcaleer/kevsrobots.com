@@ -989,8 +989,9 @@ description: View project details
         '). You have unpublished changes.</span>' +
         '<span class="kr-preview-links">' +
         '<a href="' + canonicalUrl(project) + '?version=working">Preview</a>' +
-        '<button type="button" data-act="publish">Publish changes</button>' +
-        '<a href="' + editorUrl(project) + '">Edit</a></span>';
+        // No Edit link here: the Edit button in the top bar goes to the same
+        // editor, and two Edit buttons on one page read as two different things.
+        '<button type="button" data-act="publish">Publish changes</button></span>';
     } else {
       return;
     }
