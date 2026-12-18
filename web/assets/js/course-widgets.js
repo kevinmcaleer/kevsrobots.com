@@ -3,6 +3,7 @@
  *   {% include matrix_painter.html %}     8 x 13 LED matrix painter (Arduino UNO Q)
  *   {% include bridge_steps.html %}       step through a Bridge RPC call
  *   {% include sorter.html %}             sort items into two buckets
+ *   {% include pio_clock.html %}          PIO state machine timing calculator
  *
  * Each include writes a <div data-kr-widget="..."> and loads this file once.
  * No dependencies, no network, nothing stored: a widget that fails to start
@@ -1258,9 +1259,62 @@
     show();
   }
 
+  // ------------------------------------------------------------- PIO clock
+  // A PIO state machine runs one instruction (or one delay cycle) per clock.
+  // Its clock is the system clock divided by 1 to 65536 (MicroPython docs,
+  // rp2.StateMachine: "the minimum at 125MHz is 1908"). RP2040 defaults to
+  // 125 MHz, RP2350 (Pico 2) to 150 MHz.
+  function pioClock(root) {
+    function field(label, start, attrs) {
+      var input = el('input', Object.assign({ type: 'number', min: '1', step: '1', value: start, class: 'kr-cb-input' }, attrs || {}));
+      return { input: input, box: el('label', { class: 'kr-cb-field' }, [el('span', { class: 'kr-mx-caption', text: label }), input]) };
+    }
+    var freq = field('State machine frequency (Hz)', root.getAttribute('data-freq') || '2000');
+    var cycles = field('Cycles in one repeat of your program', root.getAttribute('data-cycles') || '320');
+    var chip = el('select', { class: 'kr-cb-input', 'aria-label': 'Board' }, [
+      el('option', { value: '125000000', text: 'Pico or Pico W (RP2040, 125 MHz)' }),
+      el('option', { value: '150000000', text: 'Pico 2 or Pico 2 W (RP2350, 150 MHz)' })
+    ]);
+    var chipBox = el('label', { class: 'kr-cb-field' }, [el('span', { class: 'kr-mx-caption', text: 'Board' }), chip]);
+    var result = el('p', { class: 'kr-cb-result', role: 'status' });
+    var warn = el('p', { class: 'kr-w-hint' });
+    function time(s) {
+      if (s >= 1) return s.toFixed(s >= 10 ? 1 : 3).replace(/\.?0+$/, '') + ' s';
+      if (s >= 1e-3) return (s * 1e3).toFixed(3).replace(/\.?0+$/, '') + ' ms';
+      if (s >= 1e-6) return (s * 1e6).toFixed(3).replace(/\.?0+$/, '') + ' µs';
+      return (s * 1e9).toFixed(1).replace(/\.0$/, '') + ' ns';
+    }
+    function rate(hz) {
+      if (hz >= 1e6) return (hz / 1e6).toFixed(3).replace(/\.?0+$/, '') + ' MHz';
+      if (hz >= 1e3) return (hz / 1e3).toFixed(3).replace(/\.?0+$/, '') + ' kHz';
+      return hz.toFixed(hz >= 10 ? 1 : 3).replace(/\.?0+$/, '') + ' Hz';
+    }
+    function show() {
+      var f = Number(freq.input.value), n = Number(cycles.input.value), sys = Number(chip.value);
+      if (!(f > 0) || !(n > 0)) { result.textContent = 'Enter a frequency and a number of cycles.'; warn.textContent = ''; return; }
+      var low = Math.ceil(sys / 65536);
+      result.textContent = 'One cycle lasts ' + time(1 / f) + '. Your ' + n + '-cycle repeat takes ' + time(n / f) +
+        ', so it repeats at ' + rate(f / n) + '.';
+      if (f < low) warn.textContent = 'Too slow: this board can only divide its clock down to ' + low + ' Hz. Add delay cycles or a counting loop instead.';
+      else if (f > sys) warn.textContent = 'Too fast: a state machine can’t run faster than the system clock, ' + rate(sys) + '.';
+      else warn.textContent = 'The clock divider is ' + (sys / f).toFixed(2).replace(/\.?0+$/, '') + ' (the system clock divided by your frequency).';
+    }
+    [freq.input, cycles.input].forEach(function (i) { i.addEventListener('input', show); });
+    chip.addEventListener('change', show);
+    root.textContent = '';
+    root.appendChild(el('div', { class: 'kr-w-head' }, [
+      el('span', { class: 'kr-w-label', text: 'PIO clock calculator' }),
+      el('span', { class: 'kr-w-hint', text: 'Every instruction and every delay cycle takes one clock cycle.' })
+    ]));
+    root.appendChild(el('div', { class: 'kr-cb-fields' }, [freq.box, cycles.box, chipBox]));
+    root.appendChild(result);
+    root.appendChild(warn);
+    show();
+  }
+
   var WIDGETS = { 'matrix-painter': matrixPainter, 'bridge-steps': bridgeSteps, sorter: sorter, 'uno-q-sim': unoQSim,
     'confidence-demo': confidenceDemo, 'cost-breakeven': costBreakeven, 'move-detector': moveDetector,
-    'pov-builder': povBuilder, 'five-users': fiveUsers };
+    'pov-builder': povBuilder, 'five-users': fiveUsers, 'pio-clock': pioClock };
 
   function start() {
     document.querySelectorAll('[data-kr-widget]').forEach(function (root) {

@@ -463,7 +463,9 @@ STUBS = (Path(__file__).resolve().parent / "course_code_stubs.py")
 # hardware is attached. Anything else (OSError, RuntimeError, IndexError...)
 # may just be the runner's blank sensors, so it's a warning.
 DEFINITE_RUN_ERRORS = {"AttributeError", "ImportError", "TypeError", "SyntaxError",
-                       "NotImplementedError", "UnicodeError"}
+                       "NotImplementedError", "UnicodeError",
+                       # MicroPython's own PIO assembler refused the program
+                       "PIOASMError"}
 
 RESULT_RE = re.compile(r"^@@CHECK (\w+) (.*)$", re.M)
 
