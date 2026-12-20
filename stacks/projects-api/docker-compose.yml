@@ -1,12 +1,22 @@
-# Projects API — run from this folder:
-#   docker compose up -d --build     # rebuild from source and restart
-#   docker compose up -d             # restart with the existing image
-# To also publish the image to the registry: docker compose push projects-api
+# Projects API — run from this folder.
+#
+# Production follows main on its own: every merge that touches this folder is
+# tested and published to GHCR by .github/workflows/publish-projects-api-image.yml,
+# and the node's Watchtower (ClusteredPi stacks/watchtower) restarts the
+# container on the new image a few minutes later. First time on a node:
+#   docker compose pull && docker compose up -d
+#
+# To run your own build instead (it is replaced at the next merge to main):
+#   docker compose up -d --build
 
 services:
   projects-api:
     build: .
-    image: 192.168.2.1:5000/projects-api:latest
+    # Set PROJECTS_API_IMAGE in .env to pin a build, e.g. ghcr.io/kevinmcaleer/kevsrobots-projects-api:sha-<commit>
+    image: ${PROJECTS_API_IMAGE:-ghcr.io/kevinmcaleer/kevsrobots-projects-api:main}
+    labels:
+      # Watchtower updates only labelled containers: this one, not cloudflared.
+      - com.centurylinklabs.watchtower.enable=true
     network_mode: host
     env_file: .env
     environment:
