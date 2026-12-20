@@ -11,6 +11,7 @@
   "files": [
     "kr-suite.js",
     "kr-tokens.css",
+    "kr-track.js",
     "icons",
     "README.md"
   ],

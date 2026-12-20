@@ -298,6 +298,8 @@
     var web = link('open-in-snakie-web', 'Open ' + name + ' in Snakie (opens app.snakie.org)', SNAKIE_ICON, 'Open in Snakie');
     web.target = '_blank';
     web.rel = 'noopener';
+    web.setAttribute('data-kr-app', 'snakie');
+    web.setAttribute('data-kr-track', 'open.from_lesson');
 
     var run = document.createElement('button');
     run.type = 'button';
@@ -305,6 +307,7 @@
     setPlay(run, false);
     var plan = runPlan(text);
     run.addEventListener('click', function () {
+      if (window.krTrack) window.krTrack('snakie', plan ? 'run.in_lesson' : 'run.not_runnable');
       if (plan) play(wrap, run, name, plan, web);
       else toggleNote(wrap, whyNot(text) || 'This code runs best in Snakie.', web);
     });

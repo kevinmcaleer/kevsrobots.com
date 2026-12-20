@@ -60,6 +60,7 @@
 
   async function zipProject(project, btn, options) {
     const opts = options || {};
+    if (window.krTrack) window.krTrack('projects', 'project.download', { project: project.id });
     const label = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Packaging…';
