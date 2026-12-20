@@ -79,9 +79,17 @@ docker build -t nibsy-api-local .
 ## Production deployment
 
 There is one compose file, `docker-compose.yml`, and it is the production
-one: `docker compose up -d --build` builds the image (tagged
-`192.168.2.1:5000/nibsy-api:latest`) and starts it. To publish the image to
-the Pi registry as well, run `docker compose push nibsy-api`.
+one. It runs `ghcr.io/kevinmcaleer/kevsrobots-nibsy-api:main`, which
+`.github/workflows/publish-nibsy-api-image.yml` tests, builds and publishes on
+every merge to main that touches this folder. The node's Watchtower (ClusteredPi
+`stacks/watchtower`) restarts the container on the new image a few minutes
+later, so nobody rebuilds anything by hand.
+
+`docker compose up -d --build` still builds from this folder, for a one-off
+test on a node; Watchtower replaces it at the next merge.
+
+The image does not carry `web/_data`: it reads the node's checkout through the
+volume in `docker-compose.yml`, so a change there needs a `git pull` on the node.
 
 Create the Postgres database:
 
@@ -92,7 +100,7 @@ psql -h 192.168.2.1 -p 5433 -U nibsy -c "CREATE DATABASE nibsy;"
 Copy `.env.example` to `.env` and fill in the tunnel token, then:
 
 ```bash
-docker compose up -d --build
+docker compose pull && docker compose up -d
 ```
 
 This starts the API and a `cloudflared` sidecar that exposes it via

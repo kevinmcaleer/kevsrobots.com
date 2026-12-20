@@ -1,0 +1,79 @@
+# Test, build and publish the Nibsy API (nibsy.kevsrobots.com) image when a change to
+# stacks/nibsy-api merges to main.
+#
+# Each node runs the image from stacks/nibsy-api/docker-compose.yml, and the
+# Watchtower container on the node (ClusteredPi stacks/watchtower) polls GHCR
+# and restarts the container on the new image, so a merge is live a few
+# minutes after this job finishes. The tests run first: a red test publishes
+# nothing, so nothing reaches the nodes.
+name: Publish nibsy-api image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/nibsy-api/**"
+      - ".github/workflows/publish-nibsy-api-image.yml"
+  # A pull request builds the image without publishing it, as a check.
+  pull_request:
+    paths:
+      - "stacks/nibsy-api/**"
+      - ".github/workflows/publish-nibsy-api-image.yml"
+  workflow_dispatch:
+
+# Only the newest main matters; a superseded build is wasted work.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}-publish-nibsy-api-image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/kevinmcaleer/kevsrobots-nibsy-api
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: stacks/nibsy-api
+    steps:
+      # Only this service's folder: the whole repository is several gigabytes.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: stacks/nibsy-api
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: stacks/nibsy-api/requirements*.txt
+
+      - name: Test
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # arm64 for the Raspberry Pi nodes, amd64 for anything else.
+      - uses: docker/build-push-action@v6
+        with:
+          context: stacks/nibsy-api
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=nibsy-api
+          cache-to: type=gha,mode=max,scope=nibsy-api

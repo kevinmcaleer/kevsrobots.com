@@ -1,0 +1,104 @@
+# Build and publish the search image (search.kevsrobots.com) so the nodes pick
+# it up on their own.
+#
+# The search indexes are baked into the image from the built site, so the image
+# has to be rebuilt when the search code changes AND when the site's content
+# does. This runs:
+#   - when a change to stacks/search_app merges to main,
+#   - every night, to pick up the day's articles, courses and projects,
+#   - by hand from the Actions tab (Run workflow) straight after a big publish.
+#
+# GitHub's runners cannot reach the Pi registry, so instead of the site image
+# this job builds the Jekyll site itself (the same gems as ClusteredPi
+# stacks/kevsrobots/dockerfile) and hands web/_site to the search build.
+#
+# Each node runs ClusteredPi stacks/search/docker-compose.prod.yml, and the
+# Watchtower container on the node (ClusteredPi stacks/watchtower) restarts
+# search on the new image a few minutes after this job finishes.
+name: Publish search image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/search_app/**"
+      - ".github/workflows/publish-search-image.yml"
+  # A pull request builds the image without publishing it, as a check.
+  pull_request:
+    paths:
+      - "stacks/search_app/**"
+      - ".github/workflows/publish-search-image.yml"
+  schedule:
+    # 03:30 UTC, after the evening's publishing.
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}-publish-search-image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/kevinmcaleer/kevsrobots-search
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # The site needs all of web/ (and the ptor submodule under it).
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+
+      - name: Build the site
+        working-directory: web
+        run: |
+          gem install \
+            jekyll:4.3.3 \
+            jekyll-redirect-from \
+            kramdown \
+            rdiscount \
+            rouge \
+            byebug \
+            jekyll-sass-converter:3.0.0 \
+            sass-embedded:1.64.1 \
+            nokogiri \
+            google-protobuf:3.25.2 \
+            --no-document
+          jekyll build
+          test -s _site/index.html
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The indexes are built once, on the runner's own CPU (see the
+      # dockerfile); only the small runtime stage is built per platform.
+      - uses: docker/build-push-action@v6
+        with:
+          context: stacks/search_app
+          file: stacks/search_app/dockerfile
+          build-contexts: site-content=web/_site
+          build-args: SITE_SOURCE=context
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          # mode=min: keep the pip layers between runs, not the index, which
+          # is rebuilt every time anyway and is too big for the cache.
+          cache-from: type=gha,scope=search
+          cache-to: type=gha,mode=min,scope=search
