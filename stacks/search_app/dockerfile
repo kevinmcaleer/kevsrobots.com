@@ -14,18 +14,36 @@
 #   4. docker push 192.168.2.1:5000/search:latest
 #
 # See REBUILD.md for the full deploy flow.
+#
+# CI builds it differently (.github/workflows/publish-search-image.yml): it
+# builds the Jekyll site itself and hands the _site folder in as the
+# `site-content` build context with SITE_SOURCE=context, because GitHub's
+# runners cannot reach the Pi registry.
 
 ARG SITE_IMAGE=192.168.2.1:5000/kevsrobots:latest
+# image: take the site from SITE_IMAGE (the default, for builds on the Pis).
+# context: take it from the `site-content` build context (CI).
+ARG SITE_SOURCE=image
 
 # ---------------------------------------------------------------------------
-# Stage 1: the built site, straight out of the production site image
+# Stage 1: the built site, from whichever source SITE_SOURCE names. Only the
+# stage it names is built, so a CI build never tries to pull SITE_IMAGE.
 # ---------------------------------------------------------------------------
-FROM ${SITE_IMAGE} AS site
+FROM ${SITE_IMAGE} AS site-image
+
+FROM busybox:stable AS site-context
+COPY --from=site-content / /www/data
+
+FROM site-${SITE_SOURCE} AS site
 
 # ---------------------------------------------------------------------------
 # Stage 2: build both search indexes
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim AS indexer
+# The indexes are plain files (SQLite and Chroma's store) that read the same on
+# any CPU, so they are built once on the machine doing the build, not under
+# emulation for each platform. A multi-arch build in CI would otherwise embed
+# every page again under QEMU for arm64, which takes hours.
+FROM --platform=$BUILDPLATFORM python:3.12-slim AS indexer
 
 WORKDIR /build
 

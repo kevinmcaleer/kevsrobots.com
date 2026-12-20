@@ -29,7 +29,19 @@ keyword-quality results until the search image lands.
 reply, so it never fired and the page rendered nothing at all, with no error.
 `tests/frontend/test_fallback.js` now covers that and four related failure modes.
 
-## Deploy: the whole flow
+## Deploy: automatic
+
+Production no longer needs the manual flow below.
+`.github/workflows/publish-search-image.yml` builds the site, indexes it and
+publishes `ghcr.io/kevinmcaleer/kevsrobots-search:main` when a change to
+`stacks/search_app` merges, every night at 03:30 UTC (for new content), and on
+demand from the Actions tab. The Watchtower on each node (ClusteredPi
+`stacks/watchtower`) restarts search on the new image a few minutes later.
+To pick up a big publish straight away, run the workflow by hand.
+
+The manual flow still works for a one-off build on the Pis.
+
+## Deploy: the whole flow (manual)
 
 The site image is the source of the content, so it must be built **first**.
 
