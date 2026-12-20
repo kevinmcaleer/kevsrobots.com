@@ -136,6 +136,7 @@
             state.completed = Date.now();
             save(state);
             syncToAccount();
+            if (window.krTrack) window.krTrack('learn', 'course.complete', { course: courseKey });
             if (window.krCourseShare) window.krCourseShare.open({ score: quizScore() });
         }
     }

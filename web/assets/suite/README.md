@@ -40,3 +40,23 @@ palette: neutrals, status colours, the suite gold (#D9A441), one accent per app
 
 The light set is the default, so a light-only page can load it safely.
 `data-kr-theme="dark"` turns on the dark set, and `"auto"` follows the system.
+
+## Feature usage: `kr-track.js`
+
+Tells Chatter what people do in each app, so Kev can see which features get used
+(`feature_events` in kevsrobots_cms; summary at `GET https://chatter.kevsrobots.com/analytics/features`, admins only).
+
+```html
+<script src="https://www.kevsrobots.com/assets/suite/kr-track.js"></script>
+<script>krTrack('bettercad', 'export.stl', { parts: 3 });</script>
+<button data-kr-track="project.created" data-kr-app="projects">Create</button>
+```
+
+- `krTrack(app, event, props)`: `app` is `learn`, `projects`, `snakie` or `bettercad`; `event` is lowercase and dotted
+  (`thing.action`, up to 64 characters); `props` is small JSON with no personal details.
+- Events are batched and sent every few seconds and when the page is hidden, as a beacon (no CORS preflight).
+- Signed in on kevsrobots.com, the Chatter cookie says who it was. Snakie's app sign-in: `krTrack.configure({ token: () => accessToken })`.
+- No IP is stored. A random id in localStorage (`kr-visitor`) counts people who aren't signed in.
+- Nothing is sent with Global Privacy Control or Do Not Track on, or after `krTrack.optOut()`.
+- Snakie and BetterCAD bundle a copy beside `kr-suite.js`, like the switcher.
+Tests: `node --test scripts/tests/kr-track.test.js`.
