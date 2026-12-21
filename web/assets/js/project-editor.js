@@ -20,6 +20,8 @@
   const params = new URLSearchParams(window.location.search);
   const projectId = params.get('id');
   let currentProject = null;
+  // Feature usage (kr-track.js, Chatter feature_events): what people do in Projects.
+  const track = (event, props) => { if (window.krTrack) window.krTrack('projects', event, props); };
   let autoSaveTimer = null;
 
   // DOM elements
@@ -282,7 +284,9 @@
         });
       }
       if (!resp.ok) throw new Error(await resp.text());
+      const wasNew = !currentProject;
       currentProject = await resp.json();
+      if (wasNew) track('project.created', { project: currentProject.id });
       if (!projectId) {
         history.replaceState(null, '', '?id=' + currentProject.id);
       }
@@ -503,6 +507,7 @@
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const result = await resp.json();
       currentProject = result.project;
+      track('project.published', { project: currentProject.id, version: result.version.number });
       showToast('v' + result.version.number + ' is live.', { href: liveUrl(), label: 'View' });
       if (window.BadgeToast) BadgeToast.fromResponse(currentProject);
     } catch (e) {
@@ -2142,7 +2147,9 @@
   async function searchCatalogParts(q) {
     const resp = await fetch(API + '/api/parts?limit=8&q=' + encodeURIComponent(q || ''));
     if (!resp.ok) return [];
-    return (await resp.json()).map(p => ({
+    const parts = await resp.json();
+    if (q) track('part.search', { results: parts.length });
+    return parts.map(p => ({
       name: p.name,
       slug: p.slug,
       url: PartLinks.href(p.slug),
@@ -4983,6 +4990,7 @@
     // Load first so the editor opens on the saved text, and only offers
     // its local draft back when that differs.
     if (projectId) await loadProject();
+    track('editor.open', { new: !projectId });
     updateVersionBar();
     initEditor();
     checkBetterCadImport();

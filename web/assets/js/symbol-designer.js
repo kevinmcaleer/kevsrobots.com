@@ -2852,6 +2852,7 @@
   }
 
   async function init() {
+    if (window.krTrack) window.krTrack('projects', 'symbol.open');
     cacheDom();
     var params = new URLSearchParams(window.location.search);
     // ``?library_id=N`` opens the designer in admin library-edit
