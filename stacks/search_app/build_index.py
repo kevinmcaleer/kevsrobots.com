@@ -8,6 +8,7 @@ node ships with its own index and needs no shared database.
     python3 build_index.py              # incremental vector, rebuild FTS
     python3 build_index.py --full       # wipe and rebuild everything
     python3 build_index.py --stats      # report on the existing indexes
+    python3 build_index.py --projects-only   # re-read Projects 2.0 only
     python3 build_index.py --dump out.json --limit 50
 """
 
@@ -52,7 +53,9 @@ def cmd_summary() -> int:
     return 0
 
 
-def cmd_build(full: bool, verbose: bool, skip_fts: bool, skip_vector: bool) -> int:
+def cmd_build(
+    full: bool, verbose: bool, skip_fts: bool, skip_vector: bool, skip_projects: bool = False
+) -> int:
     if not config.SITE_ROOT.is_dir():
         print(f"ERROR: built site not found at {config.SITE_ROOT}", file=sys.stderr)
         print("Build the Jekyll site first (cd stacks && docker-compose up -d)", file=sys.stderr)
@@ -94,6 +97,19 @@ def cmd_build(full: bool, verbose: bool, skip_fts: bool, skip_vector: bool) -> i
             )
             return 1
 
+    if not skip_projects:
+        print("=== Adding Projects 2.0 from the projects-api ===")
+        from rag.projects import refresh_projects
+
+        result = refresh_projects(fts=not skip_fts, vectors=not skip_vector)
+        if result["status"] == "ok":
+            print(f"Indexed {result['projects']} projects: {result}")
+        else:
+            # Not fatal: the running container refreshes projects on its own
+            # schedule, so an image built while the API was down catches up
+            # within PROJECTS_REFRESH_MINUTES of starting.
+            print(f"WARNING: projects not indexed at build time: {result}")
+
     return 0
 
 
@@ -110,6 +126,10 @@ def main(argv=None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="Cap --dump output")
     parser.add_argument("--skip-fts", action="store_true", help="Do not rebuild the FTS index")
     parser.add_argument("--skip-vector", action="store_true", help="Do not rebuild the vector index")
+    parser.add_argument("--skip-projects", action="store_true",
+                        help="Do not fetch Projects 2.0 from the projects-api")
+    parser.add_argument("--projects-only", action="store_true",
+                        help="Only refresh Projects 2.0 in the existing indexes")
     args = parser.parse_args(argv)
 
     if args.stats:
@@ -121,7 +141,14 @@ def main(argv=None) -> int:
         print(f"Wrote {count} chunks to {args.dump}")
         return 0
 
-    return cmd_build(args.full, args.verbose, args.skip_fts, args.skip_vector)
+    if args.projects_only:
+        from rag.projects import refresh_projects
+
+        result = refresh_projects()
+        print(result)
+        return 0 if result["status"] in ("ok", "disabled") else 1
+
+    return cmd_build(args.full, args.verbose, args.skip_fts, args.skip_vector, args.skip_projects)
 
 
 if __name__ == "__main__":

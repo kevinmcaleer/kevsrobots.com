@@ -4,8 +4,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from search.database import document_count as fts_document_count, insert_document, query_documents, total_results, get_facet_counts
 from search.search_logger import get_search_logger
 from typing import Optional
+import threading
 import time
 import os
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
 # The RAG engine is optional at runtime: if the vector index failed to build,
@@ -31,31 +33,82 @@ app = FastAPI(
 # Initialize search logger
 search_logger = get_search_logger()
 
+# Projects 2.0 live in the projects-api database, not the built site, so the
+# index baked into the image goes stale as soon as someone publishes. A
+# background thread re-reads them every PROJECTS_REFRESH_MINUTES and swaps them
+# into both indexes (rag/projects.py). An API outage leaves the index as it was.
+PROJECTS_REFRESH = {"last_run": None, "last_result": None}
+_projects_stop = threading.Event()
+
+
+def _projects_refresher(interval_minutes: float, first_delay: float = 20.0):
+    from rag.projects import refresh_projects
+
+    delay = first_delay
+    while not _projects_stop.wait(delay):
+        try:
+            result = refresh_projects(vectors=RAG_AVAILABLE)
+        except Exception as error:  # never let the thread die
+            result = {"status": "error", "error": str(error)}
+        PROJECTS_REFRESH["last_run"] = datetime.now().isoformat()
+        PROJECTS_REFRESH["last_result"] = result
+        if result.get("status") != "ok":
+            print(f"Projects refresh: {result}")
+        delay = interval_minutes * 60
+
+
+def _start_projects_refresher():
+    try:
+        from rag.config import PROJECTS_API_URL, PROJECTS_REFRESH_MINUTES
+    except Exception as error:  # pragma: no cover - depends on deploy state
+        PROJECTS_REFRESH["last_result"] = {"status": "error", "error": str(error)}
+        return
+    if not PROJECTS_API_URL or PROJECTS_REFRESH_MINUTES <= 0:
+        PROJECTS_REFRESH["last_result"] = {"status": "disabled"}
+        return
+    _projects_stop.clear()
+    threading.Thread(
+        target=_projects_refresher,
+        args=(PROJECTS_REFRESH_MINUTES,),
+        name="projects-refresh",
+        daemon=True,
+    ).start()
+
+
 # Mount the MCP server so LLM clients can use the index as a knowledge source.
 # Streamable HTTP transport at /mcp, sharing this container's index and tunnel.
 MCP_AVAILABLE = False
 MCP_IMPORT_ERROR = None
+_mcp_app = None
 if RAG_AVAILABLE:
     try:
-        from contextlib import asynccontextmanager
-
         from rag.mcp_server import http_app as mcp_http_app
 
         _mcp_app = mcp_http_app()
-
-        # A mounted sub-app's lifespan is NOT run by the parent, so the MCP
-        # session manager would never start. Delegate to it explicitly.
-        @asynccontextmanager
-        async def _lifespan(_app):
-            async with _mcp_app.router.lifespan_context(_mcp_app):
-                yield
-
-        app.router.lifespan_context = _lifespan
         app.mount("/mcp", _mcp_app)
         MCP_AVAILABLE = True
     except Exception as _mcp_error:  # pragma: no cover - depends on deploy state
+        _mcp_app = None
         MCP_IMPORT_ERROR = str(_mcp_error)
         print(f"MCP server not mounted: {_mcp_error}")
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    _start_projects_refresher()
+    try:
+        if _mcp_app is not None:
+            # A mounted sub-app's lifespan is NOT run by the parent, so the MCP
+            # session manager would never start. Delegate to it explicitly.
+            async with _mcp_app.router.lifespan_context(_mcp_app):
+                yield
+        else:
+            yield
+    finally:
+        _projects_stop.set()
+
+
+app.router.lifespan_context = _lifespan
 
 
 def get_client_ip(request: Request) -> str:
@@ -434,6 +487,7 @@ async def health_check(response: Response):
         "fts_documents": fts_count,
         "vector_chunks": vector_count,
         "mcp": "mounted" if MCP_AVAILABLE else f"unavailable: {MCP_IMPORT_ERROR}",
+        "projects_refresh": PROJECTS_REFRESH,
         "problems": problems,
         "timestamp": datetime.now().isoformat(),
     }

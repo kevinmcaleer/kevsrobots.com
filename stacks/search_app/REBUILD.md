@@ -12,6 +12,22 @@ Because both are baked in, each node serves from its own local copy. There is no
 shared database, nothing to sync, and no runtime indexing step. Publishing
 content and redeploying is all it takes for search to be current.
 
+### Projects 2.0 are the one exception
+
+Projects made at kevsrobots.com/projects live in the projects-api database, not
+in the Jekyll site, so they are read from `PROJECTS_API_URL`
+(default `https://projects.kevsrobots.com`) instead:
+
+- at image build time, so a new container starts with them, and
+- every `PROJECTS_REFRESH_MINUTES` (default 60) by a background thread in the
+  running container, so a newly published project is searchable within the
+  hour without a rebuild. Only changed projects are re-embedded.
+
+If the API is down, the build carries on without them and a refresh leaves the
+index as it was. `/health` shows the last refresh under `projects_refresh`.
+`python build_index.py --projects-only` re-reads them by hand;
+`PROJECTS_API_URL=` (empty) turns all of this off.
+
 ---
 
 ## Deploy order is not optional

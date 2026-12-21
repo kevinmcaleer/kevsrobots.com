@@ -24,6 +24,21 @@ COLLECTION_NAME = "kevsrobots"
 # The canonical site URL, for turning relative paths absolute.
 BASE_URL = os.environ.get("BASE_URL", "https://www.kevsrobots.com")
 
+# Projects 2.0 ------------------------------------------------------------------
+
+# The projects-api that serves kevsrobots.com/projects. Its public projects are
+# indexed alongside the site (see rag/projects.py). Set to "" to leave them out.
+PROJECTS_API_URL = os.environ.get("PROJECTS_API_URL", "https://projects.kevsrobots.com").strip()
+
+# How often a running container re-reads the projects, so a newly published one
+# is searchable without rebuilding the image. 0 turns the runtime refresh off.
+PROJECTS_REFRESH_MINUTES = float(os.environ.get("PROJECTS_REFRESH_MINUTES", "60"))
+
+PROJECTS_API_TIMEOUT = float(os.environ.get("PROJECTS_API_TIMEOUT", "15"))
+
+# A ceiling on how many projects one refresh reads, newest first.
+PROJECTS_MAX = int(os.environ.get("PROJECTS_MAX", "2000"))
+
 # Chunking, in characters -----------------------------------------------------
 
 CHUNK_SIZE = 1200

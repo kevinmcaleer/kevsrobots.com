@@ -13,6 +13,7 @@ from chromadb.config import Settings
 
 from .config import CHROMA_PATH, COLLECTION_NAME, SITE_ROOT
 from .pipeline import iter_chunks
+from .projects import is_project_url
 
 BATCH_SIZE = 200
 
@@ -124,6 +125,10 @@ def build_index(
             print(f"  indexed {page.url} ({len(chunks)} chunks)")
 
     for stale in set(existing) - seen:
+        if is_project_url(stale):
+            # Projects come from the projects-api, not the site, so they are
+            # never "seen" here. rag/projects.py owns their lifecycle.
+            continue
         collection.delete(where={"url": stale})
         stats.removed += 1
         if verbose:
