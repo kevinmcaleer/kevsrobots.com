@@ -4339,6 +4339,7 @@
   }
 
   async function init() {
+    if (window.krTrack) window.krTrack('projects', 'schematic.open');
     cacheDom();
     var params = new URLSearchParams(window.location.search);
     STATE.projectId = params.get('id');

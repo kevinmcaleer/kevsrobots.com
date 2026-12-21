@@ -560,6 +560,7 @@
   // ====================================================================
 
   function initCanvas() {
+    if (window.krTrack) window.krTrack('projects', 'instructions.open');
     if (typeof fabric === 'undefined' || !fabric.Canvas) {
       throw new Error('Fabric.js failed to load');
     }
