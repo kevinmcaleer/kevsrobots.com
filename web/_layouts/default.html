@@ -51,6 +51,8 @@
         }
         </script>
         {% include code_copy.html %}
+        <!-- Feature usage across the suite (Chatter feature_events). In the head so page scripts can call krTrack straight away. -->
+        <script src="/assets/suite/kr-track.js?v={{ site.time | date: '%s' }}"></script>
     </head>
     <body class="p-0 m-0 {{bg-col}}">
         
@@ -88,9 +90,6 @@
 
         <!-- Universal Page View Tracker -->
         <script src="/assets/js/page-view-tracker.js?v={{ site.time | date: '%s' }}"></script>
-
-        <!-- Feature usage across the suite (Chatter feature_events) -->
-        <script src="/assets/suite/kr-track.js?v={{ site.time | date: '%s' }}"></script>
     </body>
     {% include google_analytics.html %}
 </html>
