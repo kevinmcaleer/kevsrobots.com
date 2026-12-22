@@ -91,3 +91,57 @@ async def test_unsafe_image_scheme_is_rejected(client) -> None:
     assert response.status_code == 200
     assert 'data-image=""' in response.text
     assert "must use a valid http:// or https:// URL" in response.text
+
+
+@pytest.mark.asyncio
+async def test_totals_options_are_rendered(client) -> None:
+    response = await client.get(
+        "/",
+        params={"at": "2031-06-30", "totals": "1", "holidays": "scotland"},
+    )
+
+    assert response.status_code == 200
+    assert 'data-totals="true"' in response.text
+    assert 'data-holidays="scotland"' in response.text
+
+
+@pytest.mark.asyncio
+async def test_unknown_holiday_region_falls_back_to_default(client) -> None:
+    response = await client.get(
+        "/", params={"at": "2031-06-30", "totals": "1", "holidays": "<x>"}
+    )
+
+    assert 'data-holidays="england-and-wales"' in response.text
+
+
+@pytest.mark.asyncio
+async def test_bank_holidays_endpoint(client) -> None:
+    response = await client.get(
+        "/api/bank-holidays",
+        params={
+            "region": "england-and-wales",
+            "start": "2027-12-01",
+            "end": "2028-01-05",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "region": "england-and-wales",
+        "dates": ["2027-12-27", "2027-12-28", "2028-01-03"],
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"region": "mars", "start": "2027-01-01", "end": "2027-02-01"},
+        {"region": "scotland", "start": "2027-02-01", "end": "2027-01-01"},
+        {"region": "scotland", "start": "2027-01-01", "end": "2200-01-01"},
+    ],
+)
+async def test_bank_holidays_endpoint_rejects_bad_ranges(client, params) -> None:
+    response = await client.get("/api/bank-holidays", params=params)
+
+    assert response.status_code == 422
