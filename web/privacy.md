@@ -20,4 +20,16 @@ You can erase it at any time: click Nibsy and choose **Forget What I've Read**.
 
 ---
 
+## Connecting GitHub
+
+You can connect a GitHub account to your kevsrobots account so Snakie can send code for you without a second sign-in. This is up to you, and nothing is connected until you press **Connect GitHub**.
+
+- We keep your GitHub username and a key that lets Snakie change your **public** GitHub projects. The key is stored encrypted, and we never see your GitHub password.
+- Snakie changes something on GitHub only when you press Send or Share. It also uses the key to show how part fixes you sent are getting on.
+- Your GitHub account isn't shown on your public profile unless you turn that on.
+
+You can disconnect at any time on your [account page](/account). That deletes the key here and ends Snakie's access on GitHub. Deleting your kevsrobots account does the same.
+
+---
+
 {% include privacy.html %}

@@ -6,9 +6,61 @@ description: Manage your kevsrobots.com account
 
 # My Account
 
+<style>
+.kr-github-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.kr-github-row > div { flex: 1 1 260px; min-width: 0; }
+.kr-github-mark, .kr-github-avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; }
+.kr-github-mark { display: grid; place-items: center; background: #24292f; color: #fff; }
+/* the site sizes every <i> at 16px */
+.kr-github-mark i { width: auto !important; height: auto; font-size: 28px; line-height: 1; }
+</style>
+
 <div class="container mt-4">
   <div class="row">
     <div class="col-md-8">
+      <!-- GitHub (assets/js/github-card.js): hidden until Chatter says it's switched on -->
+      <div class="card mb-4 d-none" id="github-card">
+        <div class="card-body">
+          <h2 class="card-title mb-3">GitHub</h2>
+          <div id="github-message" class="d-none" role="status"></div>
+
+          <div id="github-off">
+            <div class="kr-github-row">
+              <span class="kr-github-mark" aria-hidden="true"><i class="fa-brands fa-github"></i></span>
+              <div>
+                <strong class="d-block">Send code from Snakie without signing in again</strong>
+                <span class="text-muted">Connect GitHub once. After that, signing in to kevsrobots is all you need, on any computer.</span>
+              </div>
+              <a class="btn btn-dark" id="github-connect" href="https://chatter.kevsrobots.com/github/connect?return_to=https%3A%2F%2Fwww.kevsrobots.com%2Faccount">Connect GitHub</a>
+            </div>
+            <p class="text-muted small mb-0 mt-3">GitHub will ask you to let Snakie change your public projects. We never see your GitHub password. No GitHub account yet? You can make one on the way.</p>
+          </div>
+
+          <div id="github-on" class="d-none">
+            <div class="kr-github-row">
+              <img class="kr-github-avatar" id="github-avatar" alt="" width="52" height="52">
+              <div>
+                <a class="fw-bold text-reset" id="github-login" target="_blank" rel="noopener"></a>
+                <span class="badge bg-success ms-1">Connected</span>
+                <span class="text-muted d-block" id="github-history"></span>
+              </div>
+              <button type="button" class="btn btn-outline-secondary" id="github-disconnect">Disconnect</button>
+            </div>
+            <p class="mb-1 mt-3">Snakie uses it when you:</p>
+            <ul class="mb-3">
+              <li>Send code changes to GitHub projects</li>
+              <li>Send part fixes to the parts catalogue</li>
+              <li>Share courses with your class</li>
+            </ul>
+            <div class="form-check pt-3 border-top">
+              <input class="form-check-input" type="checkbox" id="github-public">
+              <label class="form-check-label" for="github-public">Show my GitHub account on my public profile</label>
+              <div class="form-text">Off unless you turn it on. It replaces the GitHub link you type in below.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="card mb-4">
         <div class="card-body">
           <h2 class="card-title mb-4">Account Information</h2>
@@ -282,6 +334,7 @@ description: Manage your kevsrobots.com account
 
 <script src="/assets/js/chatter-api.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/project-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/github-card.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/terms-gate.js?v={{ site.time | date: '%s' }}"></script>
 <script>
   let currentUser = null;

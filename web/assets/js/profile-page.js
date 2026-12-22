@@ -114,6 +114,19 @@
     mastodon: ['fa-brands fa-mastodon', 'Mastodon']
   };
 
+  // The GitHub account they connected, if they chose to show it. It takes the
+  // place of a GitHub link typed by hand, because this one is known to be theirs.
+  function paintGithub(link) {
+    if (!link || !link.login) return;
+    var a = $('profile-github');
+    a.hidden = false;
+    a.href = 'https://github.com/' + encodeURIComponent(link.login);
+    a.innerHTML = '<i class="fa-brands fa-github" aria-hidden="true"></i>' + esc(link.login) +
+      ' <span><i class="fas fa-circle-check" aria-hidden="true"></i>Connected</span>';
+    var typed = document.querySelector('#profile-socials [aria-label="GitHub"]');
+    if (typed) typed.remove();
+  }
+
   function paintProfile(p) {
     if (!p) return;
     if (p.bio) { $('profile-bio').hidden = false; $('profile-bio').textContent = p.bio; }
@@ -467,6 +480,9 @@
 
   chatterP.then(function (c) { paintName(c); paintAvatar(c); });
   profileP.then(function (p) { paintProfile(p); loadBadges(p); });
+  // After the profile, so it can replace a typed GitHub link.
+  Promise.all([getJSON(CHATTER_API + '/github/profile/' + encodeURIComponent(username)), profileP])
+    .then(function (r) { paintGithub(r[0]); });
   Promise.all([profileP, projectsP]).then(function (r) {
     totalLikes();
     drawPinned(r[0]);
