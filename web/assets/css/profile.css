@@ -84,6 +84,9 @@
 .kr-profile-links:empty { display: none; }
 .kr-profile-links a { color: var(--kr-red, #c22032); text-decoration: none; }
 .kr-profile-links a:hover { text-decoration: underline; }
+#profile-github { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--kr-ink, #1c2230); }
+#profile-github[hidden] { display: none; }
+#profile-github span { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; font-weight: 700; color: #1d8150; }
 #profile-socials { display: inline-flex; gap: 12px; font-size: 1.1rem; }
 #profile-socials a { color: var(--kr-ink-soft, #5a6275); }
 #profile-socials a:hover { color: var(--kr-ink, #1c2230); }
