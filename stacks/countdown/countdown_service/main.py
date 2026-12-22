@@ -16,6 +16,17 @@ _HERE = Path(__file__).resolve().parent
 # weekends with "none".
 HOLIDAY_CHOICES = (*REGIONS, "none")
 _MAX_HOLIDAY_SPAN_DAYS = 60 * 366
+# Units the countdown can be broken into, largest first.
+UNITS = ("years", "months", "weeks", "days", "hours", "minutes", "seconds")
+# Extra totals under the countdown: all days, working days, and days off
+# (weekends and bank holidays). "1" or "true" turns on all three.
+TOTALS = ("days", "working", "off")
+
+
+def _choices(value: str, allowed: tuple[str, ...]) -> str:
+    """A comma list cut down to known names, in their standard order."""
+    wanted = {part.strip().lower() for part in value.split(",")}
+    return ",".join(name for name in allowed if name in wanted)
 _TEMPLATES = Jinja2Templates(directory=str(_HERE / "templates"))
 
 
@@ -46,7 +57,7 @@ def create_app(bank_holidays_url: str | None = GOV_UK_URL) -> FastAPI:
     app = FastAPI(
         title="KevsRobots Countdown",
         description="Create and share a countdown to any date.",
-        version="1.1.0",
+        version="1.2.0",
     )
     app.mount(
         "/static",
@@ -83,7 +94,8 @@ def create_app(bank_holidays_url: str | None = GOV_UK_URL) -> FastAPI:
         description: str = Query(default="", max_length=280),
         image: str = Query(default="", max_length=2048),
         date_only: bool = Query(default=False),
-        totals: bool = Query(default=False),
+        totals: str = Query(default="", max_length=40),
+        units: str = Query(default="", max_length=80),
         holidays: str = Query(default="england-and-wales", max_length=40),
     ):
         error = ""
@@ -94,6 +106,11 @@ def create_app(bank_holidays_url: str | None = GOV_UK_URL) -> FastAPI:
                 at = ""
             elif timestamp_kind == "date":
                 date_only = True
+        if totals.strip().lower() in {"1", "true", "yes", "on"}:
+            totals = ",".join(TOTALS)
+        else:
+            totals = _choices(totals, TOTALS)
+        units = _choices(units, UNITS)
         if holidays not in HOLIDAY_CHOICES:
             holidays = "england-and-wales"
         if image and not _valid_image_url(image):
@@ -109,6 +126,9 @@ def create_app(bank_holidays_url: str | None = GOV_UK_URL) -> FastAPI:
                 "image": image,
                 "date_only": date_only,
                 "totals": totals,
+                "units": units,
+                # Cache-busts the CSS and JS so a new page never runs old code.
+                "asset_version": app.version,
                 "holidays": holidays,
                 "error": error,
             },

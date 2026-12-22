@@ -101,7 +101,7 @@ async def test_totals_options_are_rendered(client) -> None:
     )
 
     assert response.status_code == 200
-    assert 'data-totals="true"' in response.text
+    assert 'data-totals="days,working,off"' in response.text
     assert 'data-holidays="scotland"' in response.text
 
 
@@ -145,3 +145,27 @@ async def test_bank_holidays_endpoint_rejects_bad_ranges(client, params) -> None
     response = await client.get("/api/bank-holidays", params=params)
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_units_and_totals_lists_are_cleaned(client) -> None:
+    response = await client.get(
+        "/",
+        params={
+            "at": "2028-04-30",
+            "units": "days,bogus,YEARS",
+            "totals": "off,days,nope",
+        },
+    )
+
+    assert 'data-units="years,days"' in response.text
+    assert 'data-totals="days,off"' in response.text
+
+
+@pytest.mark.asyncio
+async def test_page_has_customise_panel(client) -> None:
+    response = await client.get("/", params={"at": "2028-04-30"})
+
+    assert "Customise" in response.text
+    assert 'data-total="working"' in response.text
+    assert 'data-totals=""' in response.text

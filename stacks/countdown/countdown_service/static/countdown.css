@@ -142,7 +142,7 @@ h1 {
 
 .countdown {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--unit-count, 4), minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -174,9 +174,13 @@ h1 {
 
 .totals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--total-count, 3), minmax(0, 1fr));
   gap: 0.75rem;
   margin-top: 0.75rem;
+}
+
+.total-block[hidden] {
+  display: none;
 }
 
 .totals[hidden] {
@@ -258,6 +262,65 @@ select {
 select:focus {
   border-color: var(--accent);
   outline: none;
+}
+
+.customise-panel fieldset {
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.customise-panel legend {
+  margin-bottom: 0.45rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.toggle {
+  position: relative;
+  cursor: pointer;
+}
+
+.toggle input {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  opacity: 0;
+}
+
+.toggle span {
+  display: block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.toggle input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-dark);
+  color: var(--accent);
+}
+
+.toggle input:focus-visible + span {
+  box-shadow: 0 0 0 3px rgba(110, 231, 216, 0.3);
+}
+
+.customise-hint {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
 .finished-message {
@@ -412,7 +475,8 @@ body.is-embedded .countdown-card {
   border-radius: 0;
 }
 
-body.is-embedded .secondary-button {
+body.is-embedded .secondary-button,
+body.is-embedded .customise-panel {
   display: none;
 }
 
@@ -454,7 +518,7 @@ body.is-embedded .secondary-button {
 
 @media (max-width: 440px) {
   .countdown {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(min(var(--unit-count, 4), 2), 1fr);
   }
 
   .copy-row {
