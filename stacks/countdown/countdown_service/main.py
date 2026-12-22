@@ -4,12 +4,18 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from .bank_holidays import GOV_UK_URL, REGIONS, BankHolidays
+
 _HERE = Path(__file__).resolve().parent
+# Working days skip weekends and the bank holidays of one UK nation, or only
+# weekends with "none".
+HOLIDAY_CHOICES = (*REGIONS, "none")
+_MAX_HOLIDAY_SPAN_DAYS = 60 * 366
 _TEMPLATES = Jinja2Templates(directory=str(_HERE / "templates"))
 
 
@@ -36,11 +42,11 @@ def _valid_image_url(value: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
-def create_app() -> FastAPI:
+def create_app(bank_holidays_url: str | None = GOV_UK_URL) -> FastAPI:
     app = FastAPI(
         title="KevsRobots Countdown",
         description="Create and share a countdown to any date.",
-        version="1.0.0",
+        version="1.1.0",
     )
     app.mount(
         "/static",
@@ -64,6 +70,8 @@ def create_app() -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
+    bank_holidays = BankHolidays(bank_holidays_url)
+
     @app.get("/health", response_class=PlainTextResponse)
     async def health() -> str:
         return "ok"
@@ -75,6 +83,8 @@ def create_app() -> FastAPI:
         description: str = Query(default="", max_length=280),
         image: str = Query(default="", max_length=2048),
         date_only: bool = Query(default=False),
+        totals: bool = Query(default=False),
+        holidays: str = Query(default="england-and-wales", max_length=40),
     ):
         error = ""
         if at:
@@ -84,6 +94,8 @@ def create_app() -> FastAPI:
                 at = ""
             elif timestamp_kind == "date":
                 date_only = True
+        if holidays not in HOLIDAY_CHOICES:
+            holidays = "england-and-wales"
         if image and not _valid_image_url(image):
             error = "The image must use a valid http:// or https:// URL."
             image = ""
@@ -96,11 +108,29 @@ def create_app() -> FastAPI:
                 "description": description,
                 "image": image,
                 "date_only": date_only,
+                "totals": totals,
+                "holidays": holidays,
                 "error": error,
             },
         )
         response.headers["Cache-Control"] = "no-store, max-age=0"
         return response
+
+    @app.get("/api/bank-holidays")
+    async def bank_holiday_dates(
+        region: str = Query(...),
+        start: date = Query(...),
+        end: date = Query(...),
+    ):
+        if region not in REGIONS:
+            raise HTTPException(status_code=422, detail="Unknown region.")
+        if end < start or (end - start).days > _MAX_HOLIDAY_SPAN_DAYS:
+            raise HTTPException(status_code=422, detail="Choose a shorter range.")
+        days = await bank_holidays.between(region, start, end)
+        return JSONResponse(
+            {"region": region, "dates": [day.isoformat() for day in days]},
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
 
     return app
 

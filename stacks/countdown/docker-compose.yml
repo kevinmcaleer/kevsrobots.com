@@ -1,7 +1,13 @@
-# Countdown — run from this folder (cp .env.example .env first):
-#   docker compose up -d --build     # rebuild from source and restart
-#   docker compose up -d             # restart with the existing image
-# To also publish the image to the registry: docker compose push countdown
+# Countdown — run from this folder (cp .env.example .env first).
+#
+# Production follows main on its own: every merge that touches this folder is
+# tested and published to GHCR by .github/workflows/publish-countdown-image.yml,
+# and the node's Watchtower (ClusteredPi stacks/watchtower) restarts the
+# container on the new image a few minutes later. First time on a node:
+#   docker compose pull && docker compose up -d
+#
+# To run your own build instead (it is replaced at the next merge to main):
+#   docker compose up -d --build
 #
 # In Cloudflare Zero Trust, configure the countdown tunnel's public hostname
 # countdown.kevsrobots.com to forward to http://localhost:8220.
@@ -9,7 +15,11 @@
 services:
   countdown:
     build: .
-    image: 192.168.2.1:5000/countdown:latest
+    # Set COUNTDOWN_IMAGE in .env to pin a build, e.g. ghcr.io/kevinmcaleer/kevsrobots-countdown:sha-<commit>
+    image: ${COUNTDOWN_IMAGE:-ghcr.io/kevinmcaleer/kevsrobots-countdown:main}
+    labels:
+      # Watchtower updates only labelled containers: this one, not cloudflared.
+      - com.centurylinklabs.watchtower.enable=true
     network_mode: host
     restart: unless-stopped
     healthcheck:

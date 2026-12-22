@@ -13,6 +13,8 @@
     data-description="{{ description }}"
     data-image="{{ image }}"
     data-date-only="{{ 'true' if date_only else 'false' }}"
+    data-totals="{{ 'true' if totals else 'false' }}"
+    data-holidays="{{ holidays }}"
     data-error="{{ error }}"
   >
     <main class="page-shell">
@@ -44,6 +46,18 @@
                 <strong id="seconds">00</strong>
                 <span id="seconds-label">seconds</span>
               </div>
+            </div>
+
+            <div id="totals" class="totals" hidden>
+              <div class="total-block">
+                <strong id="total-days">0</strong>
+                <span id="total-days-label">days to go</span>
+              </div>
+              <div class="total-block">
+                <strong id="working-days">0</strong>
+                <span id="working-days-label">working days to go</span>
+              </div>
+              <p id="totals-note" class="totals-note"></p>
             </div>
 
             <p id="finished-message" class="finished-message" hidden>
@@ -119,6 +133,23 @@
                 placeholder="https://example.com/image.jpg"
               >
             </label>
+
+            <fieldset class="totals-options">
+              <label class="checkbox-label">
+                <input id="totals-input" name="totals" type="checkbox">
+                Also show total days and working days to go
+                <span>(handy for a retirement or leaving date)</span>
+              </label>
+              <label id="holidays-field">
+                Working days skip weekends and
+                <select id="holidays-input" name="holidays">
+                  <option value="england-and-wales">England and Wales bank holidays</option>
+                  <option value="scotland">Scotland bank holidays</option>
+                  <option value="northern-ireland">Northern Ireland bank holidays</option>
+                  <option value="none">no bank holidays (weekends only)</option>
+                </select>
+              </label>
+            </fieldset>
 
             <button class="primary-button" type="submit">Start countdown</button>
           </form>

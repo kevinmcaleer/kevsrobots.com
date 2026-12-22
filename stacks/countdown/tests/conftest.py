@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT))
 async def client() -> AsyncIterator[AsyncClient]:
     from countdown_service.main import create_app
 
-    app = create_app()
+    # No network in tests: bank holidays come from the standing rules.
+    app = create_app(bank_holidays_url=None)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as value:
         yield value
