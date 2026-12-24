@@ -1702,8 +1702,8 @@
         return parsed ? parsed.rows.map(r => ({ name: r.name, slug: r.part_slug, qty: r.quantity })) : [];
       },
       onDocChange: fn => { docWatchers.add(fn); return () => docWatchers.delete(fn); },
-      setBomQty: (slug, qty) => {
-        const edit = BomSync.setRowQty(view.state.doc.toString(), slug, qty);
+      setBomQty: (slug, qty, name) => {
+        const edit = BomSync.setRowQty(view.state.doc.toString(), slug, qty, name);
         if (!edit) return false;
         const line = view.state.doc.line(edit.line + 1);
         if (line.text !== edit.text) view.dispatch({ changes: { from: line.from, to: line.to, insert: edit.text }, userEvent: 'input' });
@@ -2086,16 +2086,17 @@
   }
 
   // Issue #265: a row in the Bill of Materials table for each part, one
-  // of each, after its last part. Parts the table already links are left
-  // out. A project without the table gets one, under its Bill of
+  // of each unless it has a `qty`, after its last part. Parts the table
+  // already links are left out. One with no slug (a screw, say) is a plain name. A project without the table gets one, under its Bill of
   // Materials heading when it has that.
   function addBomRows(view, parts) {
     const markdown = view.state.doc.toString();
     const parsed = BomSync.parse(markdown);
     const have = new Set(parsed ? parsed.rows.map(r => r.part_slug).filter(Boolean) : []);
-    const adding = parts.filter(p => !have.has(p.slug));
+    const adding = parts.filter(p => !p.slug || !have.has(p.slug));
     if (!adding.length) { view.focus(); return; }
-    const link = p => '[' + p.name.replace(/([\[\]])/g, '\\$1').replace(/\|/g, '\\|') + '](' + PartLinks.href(p.slug) + ')';
+    const label = p => p.name.replace(/([\[\]])/g, '\\$1').replace(/\|/g, '\\|');
+    const link = p => (p.slug ? '[' + label(p) + '](' + PartLinks.href(p.slug) + ')' : label(p));
     const doc = view.state.doc;
     const table = ProjectSections.sectionTable(markdown, 'bill-of-materials');
     let at;
@@ -2109,13 +2110,13 @@
       const rows = adding.map(p => {
         const cells = table.header.map(() => '');
         cells[partCol] = link(p);
-        if (qtyCol >= 0) cells[qtyCol] = '1';
+        if (qtyCol >= 0) cells[qtyCol] = String(p.qty || 1);
         return '| ' + cells.join(' | ') + ' |';
       });
       at = doc.line(after + 1).to;
       insert = '\n' + rows.join('\n');
     } else {
-      const items = adding.map(p => ({ name: p.name, quantity: 1, part_slug: p.slug, unit_cost: null }));
+      const items = adding.map(p => ({ name: p.name, quantity: p.qty || 1, part_slug: p.slug, unit_cost: null }));
       const section = ProjectSections.get('bill-of-materials');
       const lines = markdown.split('\n');
       const headingLine = lines.findIndex(line => {

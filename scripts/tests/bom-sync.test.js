@@ -347,3 +347,10 @@ test('switchRows relinks every row of a part to another, renamed', () => {
   assert.equal(BomSync.switchRows(md, 'pico', 'pico-2', null)[0].text, '| [Pico](/parts/view.html?slug=pico-2) | 1 | £4.00 |  |');
   assert.deepEqual(BomSync.switchRows(md, 'nope', 'x', 'X'), []);
 });
+
+test('setRowQty finds an unlinked row by name', () => {
+  const md = doc('| Part | Qty |\n| --- | --- |\n| M2 × 8 mm pan head screw | 2 |');
+  assert.equal(BomSync.setRowQty(md, null, 6, 'M2 × 8 mm pan head screw').text, '| M2 × 8 mm pan head screw | 6 |');
+  assert.equal(BomSync.setRowQty(md, null, 6, 'M3'), null);
+  assert.equal(BomSync.setRowQty(md, null, 6), null);
+});

@@ -151,7 +151,8 @@
   //   markdown()            the document's text
   //   bomSlugs()            the catalog slugs the BOM table links, in order
   //   bomRows()             every BOM row as [{ name, slug|null, qty }], in order
-  //   setBomQty(slug, qty)  sets the Qty of the row linking `slug`; false when
+  //   setBomQty(slug, qty, name)  sets the Qty of the row linking `slug` (or, with
+  //                         no slug, the row called `name`); false when
   //                         the table has no such row or no Qty column
   //   linkBomRow(name, part) links the unlinked row `name` to part { name, slug } in the
   //                         BOM table; false when the table was left alone
@@ -159,7 +160,8 @@
   //                         { name, slug }, named after it; how many rows changed
   //   createPart(name, origin)  opens the "New part" dialog for the row `name`;
   //                         resolves to the part { name, slug, existing }, or null
-  //   addBomRows(parts)     adds rows for [{ name, slug }]
+  //   addBomRows(parts)     adds rows for [{ name, slug, qty }] (one with no slug is
+  //                         a plain name; qty defaults to 1)
   //   removeBomRows(slugs)  removes the rows linking these slugs
   //   placeImage(url)       puts (or refreshes) the wiring image in the text
   //   insertPinout(block)   puts the pinout table in the text (after the
@@ -635,7 +637,11 @@
       const box = $('.project-wiring-bom');
       if (!box || !handle) return;
       const robot = handle.robot();
-      const rows = ctx.bomRows();
+      // The screws holding the robot together are listed on their own, not
+      // offered for the canvas: there's nothing on them to wire.
+      const screws = WiringBom.screws(robot, ctx.bomRows());
+      const screwRows = new Set(screws.map(s => s.row).filter(Boolean));
+      const rows = ctx.bomRows().filter(r => !screwRows.has(r.name));
       const list = WiringBom.entries(rows, robot, new Map(library.parts.map(d => [d.id, d])));
       const count = overlay.querySelector('[data-bom-count]');
       if (count) count.textContent = list.length ? list.filter(e => e.onCanvas).length + '/' + list.length : '';
@@ -727,6 +733,16 @@
           '<span class="wb-acts"><button type="button" class="btn btn-sm btn-outline-danger" data-bom-unboard>Remove board</button></span></li>'
         : '';
       const unlinked = list.filter(e => !e.linked).length;
+      const toBuy = screws.filter(s => s.qty < s.count).length;
+      const screwList = screws.length
+        ? '<div class="wb-head wb-screws"><strong>Screws from Build</strong>' +
+          (toBuy > 1 ? '<button type="button" class="btn btn-sm btn-link p-0 ms-auto" data-bom-screws>Add all ' + toBuy + '</button>' : '') + '</div>' +
+          '<ul class="wb-list">' + screws.map((s, i) =>
+            '<li class="wb-row' + (s.qty >= s.count ? ' is-placed' : '') + '"><span class="wb-thumb"><i class="fas fa-screwdriver" aria-hidden="true"></i></span>' +
+            '<span class="wb-text"><span class="wb-name">' + esc(s.count + ' × ' + s.name) + '</span>' +
+            '<span class="wb-state' + (s.qty >= s.count ? ' is-placed"><i class="fas fa-check"></i> In the Bill of Materials' : s.row ? ' is-nopins">The Bill of Materials has ' + s.qty : '">Hold' + (s.joints === 1 ? 's one joint' : ' ' + s.joints + ' joints')) + '</span></span>' +
+            '<span class="wb-acts">' + (s.qty >= s.count ? '' : '<button type="button" class="btn btn-sm btn-outline-primary" data-bom-screw="' + i + '">' + (s.row ? 'Change Qty to ' + s.count : 'Add to Bill of Materials') + '</button>') + '</span></li>').join('') + '</ul>'
+        : '';
       box.innerHTML =
         '<div class="wb-head"><strong>Bill of Materials</strong>' +
         (waitingCount > 1 ? '<button type="button" class="btn btn-sm btn-link p-0 ms-auto" data-bom-all>Add all ' + waitingCount + '</button>' : '') +
@@ -737,7 +753,19 @@
               '<span class="wb-text"><span class="wb-name">' + esc(e.name) + '</span>' + state(e) + marks(e) + '</span>' +
               '<span class="wb-acts">' + acts(e, i) + '</span>' + suggest(e, i) + '</li>').join('') + '</ul>'
           : '<p class="wb-empty">The Bill of Materials is empty. Parts you add here go into it.</p>') +
-        (unlinked ? '<p class="wb-foot"><strong>Link…</strong> a row to its part in the catalog to give it pins and a photo. Not in the catalog? <i class="fas fa-plus"></i> adds it as a new part, for everyone to use.</p>' : '');
+        (unlinked ? '<p class="wb-foot"><strong>Link…</strong> a row to its part in the catalog to give it pins and a photo. Not in the catalog? <i class="fas fa-plus"></i> adds it as a new part, for everyone to use.</p>' : '') + screwList;
+      // Screws into the Bill of Materials: a new row each, or the Qty of
+      // the row there is.
+      const addScrews = some => {
+        const stuck = some.filter(s => s.row && !ctx.setBomQty(null, s.count, s.row));
+        const fresh = some.filter(s => !s.row);
+        if (fresh.length) ctx.addBomRows(fresh.map(s => ({ name: s.name, slug: null, qty: s.count })));
+        drawBom();
+        status(stuck.length ? 'The Bill of Materials table has no Qty column to change. Add one, or put the count in the row’s name.' : 'The screws are in the Bill of Materials.', stuck.length > 0);
+      };
+      box.querySelectorAll('[data-bom-screw]').forEach(b => b.addEventListener('click', () => addScrews([screws[+b.dataset.bomScrew]])));
+      const allScrews = box.querySelector('[data-bom-screws]');
+      if (allScrews) allScrews.addEventListener('click', () => addScrews(screws.filter(s => s.qty < s.count)));
       box.querySelectorAll('[data-bom-add]').forEach(b => b.addEventListener('click', () => addCopies([{ e: list[+b.dataset.bomAdd], n: 1 }])));
       box.querySelectorAll('[data-bom-addall]').forEach(b => b.addEventListener('click', () => { const e = list[+b.dataset.bomAddall]; addCopies([{ e, n: e.left }]); }));
       box.querySelectorAll('[data-bom-link]').forEach(b => b.addEventListener('click', ev => pickLink(list[+b.dataset.bomLink], ev.currentTarget)));

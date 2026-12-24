@@ -513,7 +513,8 @@
   // The first Bill of Materials row linking catalog part `slug` with its
   // Qty set to `qty`: { line, text }, or null when there's no such row or
   // no Qty column (the wiring workspace raising a Qty to what it places).
-  function setRowQty(markdown, slug, qty) {
+  // `name`, when there's no slug, finds the unlinked row called that.
+  function setRowQty(markdown, slug, qty, name) {
     const table = root.ProjectSections.sectionTable(markdown, 'bill-of-materials');
     if (!table) return null;
     const header = table.header.map(plain);
@@ -523,9 +524,12 @@
     if (qtyCol < 0 || qtyCol === partCol) return null;
     const lines = String(markdown).split('\n');
     for (let r = 0; r < table.rows.length; r++) {
-      const link = (table.rows[r][partCol] || '').trim().match(/^\[(?:\\.|[^\]\\])*\]\(([^)\s]+)[^)]*\)$/);
-      const m = link && link[1].match(SLUG_RE);
-      if (!m || m[1].toLowerCase() !== String(slug).toLowerCase()) continue;
+      const raw = (table.rows[r][partCol] || '').trim();
+      const link = raw.match(/^\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)[^)]*\)$/);
+      const m = link && link[2].match(SLUG_RE);
+      if (slug) {
+        if (!m || m[1].toLowerCase() !== String(slug).toLowerCase()) continue;
+      } else if (!name || plain(link ? link[1].replace(/\\([\[\]\\])/g, '$1') : raw).slice(0, 200) !== name) continue;
       const lineNo = table.lines[r];
       const text = lines[lineNo];
       const cell = cellSpans(text)[qtyCol];

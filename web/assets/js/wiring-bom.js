@@ -328,7 +328,59 @@
     return out;
   }
 
-  const api = { BOM_LIB, placeholderId, placeholderPart, placeholderImage, withFallbackImage, fitToPhoto, hasPins, isBoard, entries, copyLabels, relink, pinList, matchPin, switchPart, overQty, linkedSince };
+  // --- Screws noted on the robot's joints ---
+  //
+  // Snakie's Build workspace keeps the screws holding each joint with the
+  // robot (`jointFixings`: joint name -> { count, d, length, head }, sizes
+  // in mm), and they arrive here with the wiring. They aren't wired, so the
+  // panel lists them apart from the parts.
+  const SCREW_HEADS = { socket: 'socket head screw', button: 'button head screw', countersunk: 'countersunk screw', pan: 'pan head screw', insert: 'heat-set insert' };
+  const mm = n => String(Math.round(n * 100) / 100);
+
+  // A row name's screw, "M3 x 10mm socket cap bolt" -> { size: '3x10',
+  // head: 'socket' }; `head` is null when the name gives none. Null when
+  // the name has no M size and length.
+  function screwInName(name) {
+    const s = String(name || '').toLowerCase();
+    const m = s.match(/\bm(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const head = /insert/.test(s) ? 'insert' : /button/.test(s) ? 'button' : /countersunk|\bcsk\b|flat head/.test(s) ? 'countersunk'
+      : /\bpan\b/.test(s) ? 'pan' : /socket|cap head/.test(s) ? 'socket' : null;
+    return { size: mm(+m[1]) + 'x' + mm(+m[2]), head };
+  }
+
+  // Each kind of screw the robot needs, thinnest and shortest first:
+  //   [{ name, count, joints, row, qty }]
+  // `joints` is how many joints use it, `row` the name of the Bill of
+  // Materials row for it (null when there is none; a row that names no
+  // head counts, unless another kind has it) and `qty` that row's Qty.
+  function screws(robot, rows) {
+    const kinds = new Map();
+    const noted = robot && robot.jointFixings;
+    for (const f of Object.values(noted && typeof noted === 'object' ? noted : {})) {
+      if (!f || !Object.hasOwn(SCREW_HEADS, f.head) || !(f.d > 0) || !(f.length > 0) || !(f.count >= 1)) continue;
+      const key = mm(f.d) + 'x' + mm(f.length) + '|' + f.head;
+      if (!kinds.has(key)) {
+        kinds.set(key, { size: mm(f.d) + 'x' + mm(f.length), head: f.head, d: +f.d, length: +f.length,
+          name: 'M' + mm(f.d) + ' × ' + mm(f.length) + ' mm ' + SCREW_HEADS[f.head], count: 0, joints: 0 });
+      }
+      const k = kinds.get(key);
+      k.count += Math.floor(f.count);
+      k.joints++;
+    }
+    const list = [...kinds.values()].sort((a, b) => a.d - b.d || a.length - b.length || a.head.localeCompare(b.head));
+    const free = (rows || []).map(r => ({ r, s: screwInName(r.name) })).filter(x => x.s);
+    const take = (k, head) => {
+      if (k.found) return;
+      const i = free.findIndex(x => x.s.size === k.size && x.s.head === head);
+      if (i >= 0) k.found = free.splice(i, 1)[0].r;
+    };
+    list.forEach(k => take(k, k.head));
+    list.forEach(k => { if (k.head !== 'insert') take(k, null); });
+    return list.map(k => ({ name: k.name, count: k.count, joints: k.joints, row: k.found ? k.found.name : null, qty: k.found ? Math.max(1, parseInt(k.found.qty, 10) || 1) : 0 }));
+  }
+
+  const api = { screws, BOM_LIB, placeholderId, placeholderPart, placeholderImage, withFallbackImage, fitToPhoto, hasPins, isBoard, entries, copyLabels, relink, pinList, matchPin, switchPart, overQty, linkedSince };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WiringBom = api;
 })(typeof window !== 'undefined' ? window : globalThis);
