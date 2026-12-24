@@ -218,3 +218,28 @@ test('matchPin: by name, then label, then the only pin of that kind', () => {
   assert.equal(W.matchPin({ name: 'Ground (brown)' }, 0, [{ name: 'V-' }, { name: 'V+' }]), 0);
   assert.equal(W.matchPin({ name: 'SDA' }, 0, pins), -1);
 });
+
+test('screws add up the joints of each kind and find their rows', () => {
+  const robot = { jointFixings: {
+    shoulder: { count: 2, d: 2, length: 8, head: 'pan' },
+    elbow: { count: 2, d: 2, length: 8, head: 'pan' },
+    lid: { count: 4, d: 3, length: 10, head: 'socket' },
+    foot: { count: 4, d: 3, length: 5, head: 'insert' },
+    bad: { count: 0, d: 3, length: 5, head: 'pan' },
+    odd: { count: 1, d: 3, length: 5, head: 'constructor' },
+  } };
+  const rows = [{ name: 'M3x10mm bolts', qty: 10 }, { name: 'M2 × 8 mm pan head screw', qty: 2 }, { name: 'M3 x 5 screw', qty: 4 }];
+  assert.deepEqual(W.screws(robot, rows), [
+    { name: 'M2 × 8 mm pan head screw', count: 4, joints: 2, row: 'M2 × 8 mm pan head screw', qty: 2 },
+    { name: 'M3 × 5 mm heat-set insert', count: 4, joints: 1, row: null, qty: 0 },
+    { name: 'M3 × 10 mm socket head screw', count: 4, joints: 1, row: 'M3x10mm bolts', qty: 10 },
+  ]);
+  assert.deepEqual(W.screws({ parts: [] }, rows), []);
+  assert.deepEqual(W.screws(null, []), []);
+});
+
+test('two heads of one size keep their own rows', () => {
+  const robot = { jointFixings: { a: { count: 1, d: 3, length: 8, head: 'button' }, b: { count: 2, d: 3, length: 8, head: 'socket' } } };
+  const got = W.screws(robot, [{ name: 'M3 x 8 bolt', qty: 5 }, { name: 'M3 x 8 button head', qty: 1 }]);
+  assert.deepEqual(got.map(s => s.row), ['M3 x 8 button head', 'M3 x 8 bolt']);
+});

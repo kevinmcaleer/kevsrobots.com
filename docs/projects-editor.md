@@ -85,6 +85,10 @@ table in the text nothing is synced.
   where it stands. Wires stay on when the new part has the same pin, by
   name, label, or the only pin of the same kind (GND, power, signal);
   the rest come off after a confirm (`WiringBom.switchPart`).
+- Screws noted on a robot's joints in Snakie's Build workspace come with
+  the wiring (`jointFixings` in its data). The BOM panel lists them under
+  **Screws from Build**, adding up each kind (`WiringBom.screws`), with a
+  button to add them to the BOM or correct its Qty. They stay off the canvas.
 - How complete a part is: `GET /api/parts/_catalog` reports `has_mesh`,
   `pin_count`, `pins_on_model` and `curated_photo` (the definition's
   `photo_id`, or Snakie's cut-out). The parts catalog shows them as marks
