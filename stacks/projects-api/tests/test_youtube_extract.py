@@ -108,3 +108,10 @@ def test_malformed_raises(bad: str) -> None:
 def test_none_raises() -> None:
     with pytest.raises(ValueError):
         extract_youtube_id(None)  # type: ignore[arg-type]
+
+
+def test_embed_playlist_is_not_a_video() -> None:
+    """/embed/videoseries?list=… is a playlist player; "videoseries" is 11
+    characters, so it must not pass as a video id."""
+    with pytest.raises(ValueError):
+        extract_youtube_id("https://www.youtube.com/embed/videoseries?list=PL12345abcde")
