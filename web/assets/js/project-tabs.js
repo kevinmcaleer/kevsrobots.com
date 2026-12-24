@@ -79,6 +79,8 @@
     function showPage(id) {
       ctx.writeEl.classList.toggle('d-none', id !== 'write');
       ctx.partsEl.hidden = id !== 'parts';
+      // The Parts tab has its own completeness panel: the floating one folds to its header.
+      html.classList.toggle('kr-on-parts', id === 'parts');
       if (id === 'parts') {
         const p = ctx.parts();
         if (p) p.show();

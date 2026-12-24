@@ -361,9 +361,13 @@
         const body = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Couldn’t share it (HTTP ' + resp.status + ').');
         details.set(slug, body.part);
-        ctx.toast(body.points_awarded
-          ? 'Shared, thank you! +' + body.points_awarded + ' points (' + body.points_total + ' in all). ' + APPROVED_POINTS + ' more once it’s in the catalog.'
-          : 'Shared with everyone. It joins the catalog once it’s been checked.');
+        if (body.points_awarded && root.KrCorner) {
+          root.KrCorner.points(body.points_awarded, body.points_total, 'Thanks for sharing. ' + APPROVED_POINTS + ' more once it’s in the catalog.');
+        } else {
+          ctx.toast(body.points_awarded
+            ? 'Shared, thank you! +' + body.points_awarded + ' points (' + body.points_total + ' in all). ' + APPROVED_POINTS + ' more once it’s in the catalog.'
+            : 'Shared with everyone. It joins the catalog once it’s been checked.');
+        }
         scheduleDraw();
       } catch (e) {
         if (btn) btn.disabled = false;

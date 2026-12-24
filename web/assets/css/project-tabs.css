@@ -152,3 +152,159 @@ html.kr-tab-overlay .project-wiring-overlay { top: var(--kr-tabs-bottom, 0); }
 .kr-parts-side ul { margin: 0; padding-left: 18px; color: var(--muted, #6b6a63); font-size: 0.8125rem; display: flex; flex-direction: column; gap: 3px; }
 .kr-parts-total { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border, #e3e0d6); font-weight: 600; font-variant-numeric: tabular-nums; }
 .kr-parts-side-note { margin: 0; color: var(--muted, #6b6a63); font-size: 0.75rem; }
+
+/* ------------------------------------------------------------ one corner
+ * Everything that floats in the editor shares one column at the bottom
+ * right (kr-corner.js): notifications and points above, the Project
+ * Completeness panel last. Nothing overlaps; the column never outgrows the
+ * window, because the panel folds to its header while a note shows.
+ */
+#kr-corner {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 5rem; /* above the Feedback button */
+  width: 380px;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 6rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  z-index: 1040; /* the panel's old level: under dialogs and the Feedback panel */
+  pointer-events: none;
+}
+#kr-corner > * { pointer-events: auto; }
+.kr-corner-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.kr-corner-notes:empty { display: none; }
+.kr-corner-notes > * { pointer-events: auto; }
+#kr-corner #kr-badge-toast-container {
+  position: static;
+  max-width: none;
+  pointer-events: none;
+}
+#kr-corner #kr-badge-toast-container:empty { display: none; }
+#kr-corner .drop-progress {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: 40vh;
+}
+#kr-corner .completeness-overlay {
+  position: static;
+  width: auto;
+  max-width: none;
+  min-height: 0;
+}
+/* A note is showing, or the Parts tab (which has its own panel): fold to the header. */
+#kr-corner:has(.kr-note, .kr-badge-toast, .drop-progress:not(.d-none)) .completeness-overlay .completeness-body,
+html.kr-on-parts #kr-corner .completeness-overlay .completeness-body {
+  display: none;
+}
+#kr-corner:has(.kr-note, .kr-badge-toast, .drop-progress:not(.d-none)) .completeness-overlay .completeness-head,
+html.kr-on-parts #kr-corner .completeness-overlay .completeness-head {
+  border-bottom: 0;
+}
+/* The Model and Wiring workspaces fill the screen: only notes show over them. */
+html.kr-tab-overlay #kr-corner,
+body:has(.lyr-scene-overlay, .project-wiring-overlay) #kr-corner {
+  z-index: 2147483200; /* the Model workspace sits at 2147483100 */
+}
+html.kr-tab-overlay #kr-corner .completeness-overlay,
+body:has(.lyr-scene-overlay, .project-wiring-overlay) #kr-corner .completeness-overlay {
+  display: none;
+}
+
+.kr-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem 0.65rem 0.85rem;
+  background: #fff;
+  color: #141413;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  border: 1px solid #e3e0d6;
+  border-left: 3px solid #3d7a3d;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  animation: kr-note-in 220ms ease-out;
+}
+.kr-note.is-leaving { animation: kr-note-out 180ms ease-in forwards; }
+.kr-note--warn { border-left-color: #c98a1a; }
+.kr-note--points { border-left-color: #e0a526; }
+.kr-note-icon {
+  width: auto !important;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: #3d7a3d;
+}
+.kr-note--warn .kr-note-icon { color: #c98a1a; }
+.kr-note--points .kr-note-icon { color: #e0a526; }
+.kr-note-body { flex: 1; min-width: 0; }
+.kr-note-sub { color: #6b6a63; font-size: 0.85rem; }
+.kr-note-action {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.kr-note-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.1rem -0.2rem 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: #6b6a63;
+}
+.kr-note-close:hover { background: rgba(0, 0, 0, 0.06); }
+.kr-note-close i { width: auto !important; }
+@keyframes kr-note-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes kr-note-out {
+  to { transform: translateY(8px); opacity: 0; }
+}
+
+@media (max-width: 575.98px) {
+  #kr-corner {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+  }
+  .kr-corner-notes { padding: 0 0.5rem; }
+}
+/* Badges earned while editing look like the other notes. */
+#kr-corner .kr-badge-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: #fff;
+  color: #141413;
+  border: 1px solid #e3e0d6;
+  border-left: 3px solid #e0a526;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+#kr-corner .kr-badge-toast__title { font-weight: 600; font-size: 0.9rem; }
+#kr-corner .kr-badge-toast__desc { color: #6b6a63; font-size: 0.85rem; }
