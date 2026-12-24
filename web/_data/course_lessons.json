@@ -3005,6 +3005,96 @@
     ]
   },
   {
+    "slug": "micropython_displays",
+    "name": "MicroPython Displays - OLEDs, SPI Screens and PicoGraphics",
+    "description": "Put a screen on your Raspberry Pi Pico. Learn how small displays work, drive SSD1306 and SH1106 OLEDs over I2C and SPI with framebuf, then move up to colour with Pimoroni's PicoGraphics library, while you build Robot Dash: a status screen for a robot with a face, a distance gauge and an uptime line.",
+    "cover": "assets/cover.jpg",
+    "author": "Kevin McAleer",
+    "date_published": "2026-12-09",
+    "groups": [
+      "micropython",
+      "pico",
+      "electronics"
+    ],
+    "lessons": [
+      {
+        "file": "00_intro.md",
+        "section": "Introduction",
+        "url": "/learn/micropython_displays/00_intro.html"
+      },
+      {
+        "file": "01_how_small_displays_work.md",
+        "section": "How screens work",
+        "url": "/learn/micropython_displays/01_how_small_displays_work.html"
+      },
+      {
+        "file": "02_i2c_or_spi_for_a_screen.md",
+        "section": "How screens work",
+        "url": "/learn/micropython_displays/02_i2c_or_spi_for_a_screen.html"
+      },
+      {
+        "file": "03_wiring_an_ssd1306.md",
+        "section": "Mono OLEDs with framebuf",
+        "url": "/learn/micropython_displays/03_wiring_an_ssd1306.html"
+      },
+      {
+        "file": "04_drawing_with_framebuf.md",
+        "section": "Mono OLEDs with framebuf",
+        "url": "/learn/micropython_displays/04_drawing_with_framebuf.html"
+      },
+      {
+        "file": "05_icons_and_bitmaps.md",
+        "section": "Mono OLEDs with framebuf",
+        "url": "/learn/micropython_displays/05_icons_and_bitmaps.html"
+      },
+      {
+        "file": "06_animation_and_speed.md",
+        "section": "Mono OLEDs with framebuf",
+        "url": "/learn/micropython_displays/06_animation_and_speed.html"
+      },
+      {
+        "file": "07_the_sh1106_trap.md",
+        "section": "Mono OLEDs with framebuf",
+        "url": "/learn/micropython_displays/07_the_sh1106_trap.html"
+      },
+      {
+        "file": "08_spi_oleds.md",
+        "section": "SPI and the mono Robot Dash",
+        "url": "/learn/micropython_displays/08_spi_oleds.html"
+      },
+      {
+        "file": "09_project_robot_dash_mono.md",
+        "section": "SPI and the mono Robot Dash",
+        "url": "/learn/micropython_displays/09_project_robot_dash_mono.html"
+      },
+      {
+        "file": "10_meet_picographics.md",
+        "section": "Colour with PicoGraphics",
+        "url": "/learn/micropython_displays/10_meet_picographics.html"
+      },
+      {
+        "file": "11_colour_pens_and_memory.md",
+        "section": "Colour with PicoGraphics",
+        "url": "/learn/micropython_displays/11_colour_pens_and_memory.html"
+      },
+      {
+        "file": "12_picographics_on_other_screens.md",
+        "section": "Colour with PicoGraphics",
+        "url": "/learn/micropython_displays/12_picographics_on_other_screens.html"
+      },
+      {
+        "file": "13_project_robot_dash_colour.md",
+        "section": "Colour with PicoGraphics",
+        "url": "/learn/micropython_displays/13_project_robot_dash_colour.html"
+      },
+      {
+        "file": "14_summary.md",
+        "section": "Summary",
+        "url": "/learn/micropython_displays/14_summary.html"
+      }
+    ]
+  },
+  {
     "slug": "micropython_gpio",
     "name": "Raspberry Pi Pico with MicroPython - GPIO Mastery",
     "description": "Master the use of GPIO pins on the Raspberry Pi Pico with MicroPython. Learn about various types of pins, their functions, and how to work with them in real-world projects.",

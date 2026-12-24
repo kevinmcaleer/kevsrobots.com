@@ -165,3 +165,17 @@ button.kr-md-sq:focus-visible { outline: 3px solid #0d6efd; outline-offset: -3px
 .kr-fu-col.is-on .kr-fu-bar { background: #198754; }
 .kr-fu-n { font-size: 0.65rem; text-align: center; color: #555; }
 @media (prefers-reduced-motion: reduce) { .kr-fu-bar { transition: none; } }
+
+/* OLED icon painter */
+.kr-ol-board { flex: 1 1 280px; max-width: 420px; }
+.kr-ol-grid { background: #05070a; border-radius: 8px; padding: 8px; display: grid; gap: 1px; touch-action: none; user-select: none; }
+.kr-ol-px { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: #1a2230; cursor: pointer; }
+.kr-ol-px.is-on { background: #9fd8ff; box-shadow: 0 0 3px rgba(159, 216, 255, 0.8); }
+.kr-ol-px:focus-visible { outline: 2px solid #0d6efd; outline-offset: 1px; }
+/* Pen colours */
+.kr-pc-top { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; }
+.kr-pc-picker { width: 3.5rem; height: 2.5rem; padding: 0; border: 1px solid #ccc; border-radius: 6px; cursor: pointer; }
+.kr-pc-rows { display: grid; gap: 0.6rem; }
+.kr-pc-row { display: flex; gap: 0.75rem; align-items: center; }
+.kr-pc-swatch { flex: 0 0 4rem; height: 3rem; border-radius: 6px; border: 1px solid #ccc; }
+.kr-pc-detail { font-size: 0.85rem; color: #555; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

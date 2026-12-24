@@ -3,6 +3,8 @@
  *   {% include matrix_painter.html %}     8 x 13 LED matrix painter (Arduino UNO Q)
  *   {% include bridge_steps.html %}       step through a Bridge RPC call
  *   {% include sorter.html %}             sort items into two buckets
+ *   {% include oled_painter.html %}       paint a 1-bit icon, get framebuf bytes
+ *   {% include pen_colours.html %}        what RGB565 / RGB332 pens keep of a colour
  *
  * Each include writes a <div data-kr-widget="..."> and loads this file once.
  * No dependencies, no network, nothing stored: a widget that fails to start
@@ -1258,9 +1260,185 @@
     show();
   }
 
+
+  // ------------------------------------------------------------ oled painter
+  // Paint a small 1-bit icon and get the bytes for MicroPython's framebuf in
+  // MONO_HLSB (a byte is 8 pixels across, leftmost pixel in the top bit) or
+  // MONO_VLSB (a byte is 8 pixels down, top pixel in the bottom bit), the
+  // SSD1306's own layout. Both match docs.micropython.org/en/latest/library/framebuf.html.
+  function oledPainter(root) {
+    var W = Math.max(8, Math.min(32, parseInt(root.getAttribute('data-width'), 10) || 16));
+    var H = Math.max(8, Math.min(32, parseInt(root.getAttribute('data-height'), 10) || 16));
+    W = Math.ceil(W / 8) * 8; H = Math.ceil(H / 8) * 8;
+    var name = (root.getAttribute('data-name') || 'ICON').replace(/[^A-Za-z0-9_]/g, '') || 'ICON';
+    var px = [], cells = [], painting = false, brush = 1, layout = 'HLSB';
+    for (var i = 0; i < W * H; i++) px.push(0);
+
+    var grid = el('div', { class: 'kr-ol-grid', role: 'grid', 'aria-label': 'Icon, ' + W + ' by ' + H + ' pixels' });
+    grid.style.gridTemplateColumns = 'repeat(' + W + ', 1fr)';
+    var out = el('textarea', { class: 'kr-mx-code', readonly: 'readonly', rows: '14', spellcheck: 'false',
+      'aria-label': 'MicroPython code for this icon' });
+    var status = el('p', { class: 'kr-mx-status', 'aria-live': 'polite' });
+
+    function bytes() {
+      var b = [], x, y, k, v;
+      if (layout === 'HLSB') {
+        for (y = 0; y < H; y++) for (x = 0; x < W; x += 8) {
+          v = 0; for (k = 0; k < 8; k++) if (px[y * W + x + k]) v |= 0x80 >> k; b.push(v);
+        }
+      } else {
+        for (y = 0; y < H; y += 8) for (x = 0; x < W; x++) {
+          v = 0; for (k = 0; k < 8; k++) if (px[(y + k) * W + x]) v |= 1 << k; b.push(v);
+        }
+      }
+      return b;
+    }
+
+    function code() {
+      var b = bytes(), lines = [], per = layout === 'HLSB' ? W / 8 * 2 : 8;
+      for (var i = 0; i < b.length; i += per) {
+        lines.push('    ' + b.slice(i, i + per).map(function (n) {
+          return '0x' + (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
+        }).join(', ') + ',');
+      }
+      return 'import framebuf\n\n' +
+        '# ' + W + 'x' + H + ' icon, ' + b.length + ' bytes, MONO_' + layout + '\n' +
+        name + ' = bytearray([\n' + lines.join('\n') + '\n])\n' +
+        name.toLowerCase() + '_fb = framebuf.FrameBuffer(' + name + ', ' + W + ', ' + H + ', framebuf.MONO_' + layout + ')\n\n' +
+        '# On your screen (any framebuf display, such as SSD1306_I2C):\n' +
+        '# display.blit(' + name.toLowerCase() + '_fb, 0, 0)\n' +
+        '# display.show()\n';
+    }
+
+    function refresh() {
+      out.value = code();
+      var lit = px.filter(Boolean).length;
+      status.textContent = lit + ' of ' + (W * H) + ' pixels lit, ' + (W * H / 8) + ' bytes';
+    }
+
+    function paint(i, v) {
+      px[i] = v;
+      cells[i].classList.toggle('is-on', !!v);
+      cells[i].setAttribute('aria-pressed', v ? 'true' : 'false');
+    }
+
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      (function (i, x, y) {
+        var c = el('button', { type: 'button', class: 'kr-ol-px', 'aria-label': 'x ' + x + ', y ' + y, 'aria-pressed': 'false' });
+        c.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); painting = true; brush = px[i] ? 0 : 1; paint(i, brush); refresh();
+        });
+        c.addEventListener('pointerenter', function () { if (painting) { paint(i, brush); refresh(); } });
+        c.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); paint(i, px[i] ? 0 : 1); refresh(); }
+        });
+        cells.push(c); grid.appendChild(c);
+      })(y * W + x, x, y);
+    }
+    document.addEventListener('pointerup', function () { painting = false; });
+    grid.addEventListener('pointerleave', function () { painting = false; });
+
+    function setAll(fn) { for (var i = 0; i < px.length; i++) paint(i, fn(px[i], i % W, Math.floor(i / W))); refresh(); }
+
+    var layoutBar = el('div', { class: 'kr-mx-buttons', role: 'radiogroup', 'aria-label': 'Byte layout' });
+    var layoutButtons = ['HLSB', 'VLSB'].map(function (l) {
+      var b = el('button', { type: 'button', class: 'kr-w-btn', text: 'MONO_' + l, role: 'radio' });
+      b.addEventListener('click', function () {
+        layout = l;
+        layoutButtons.forEach(function (o) {
+          var on = o === b; o.classList.toggle('kr-w-btn-main', on); o.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        refresh();
+      });
+      layoutBar.appendChild(b); return b;
+    });
+    layoutButtons[0].click();
+
+    var tools = el('div', { class: 'kr-mx-buttons' }, [
+      el('button', { type: 'button', class: 'kr-w-btn', text: 'Clear', onclick: function () { setAll(function () { return 0; }); } }),
+      el('button', { type: 'button', class: 'kr-w-btn', text: 'Invert', onclick: function () { setAll(function (v) { return v ? 0 : 1; }); } }),
+      el('button', { type: 'button', class: 'kr-w-btn', text: 'Border', onclick: function () {
+        setAll(function (v, x, y) { return (x === 0 || y === 0 || x === W - 1 || y === H - 1) ? 1 : v; });
+      } })
+    ]);
+    var copy = el('button', { type: 'button', class: 'kr-w-btn kr-w-btn-main', text: 'Copy code' });
+    copy.addEventListener('click', function () { copyText(out.value, copy); });
+
+    root.textContent = '';
+    root.appendChild(el('div', { class: 'kr-w-head' }, [
+      el('span', { class: 'kr-w-label', text: 'Try it: OLED icon painter' }),
+      el('span', { class: 'kr-w-hint', text: 'Click or drag to paint. Start on a lit pixel to rub out.' })
+    ]));
+    root.appendChild(el('div', { class: 'kr-mx-layout' }, [
+      el('div', { class: 'kr-ol-board' }, [grid, status]),
+      el('div', { class: 'kr-mx-side' }, [
+        el('div', { class: 'kr-mx-control' }, [el('span', { class: 'kr-mx-caption', text: 'Byte layout' }), layoutBar,
+          el('p', { class: 'kr-w-hint', text: 'HLSB: each byte is 8 pixels across. VLSB: each byte is 8 pixels down, the SSD1306’s own layout.' })]),
+        el('div', { class: 'kr-mx-control' }, [tools])
+      ])
+    ]));
+    root.appendChild(el('div', { class: 'kr-mx-out' }, [
+      el('div', { class: 'kr-mx-out-head' }, [el('span', { class: 'kr-mx-caption', text: 'icon.py' }), copy]),
+      out
+    ]));
+    refresh();
+  }
+
+  // ------------------------------------------------------------ pen colours
+  // What PicoGraphics stores when you call create_pen(r, g, b) in RGB565 and
+  // RGB332 modes. The bit masks are the ones in Pimoroni's pico_graphics.hpp
+  // (RGB::to_rgb565 and RGB::to_rgb332): the low bits are simply dropped.
+  function penColours(root) {
+    function hex2(n) { return (n < 16 ? '0' : '') + n.toString(16).toUpperCase(); }
+    function css(r, g, b) { return '#' + hex2(r) + hex2(g) + hex2(b); }
+    function bin(n, w) { var s = n.toString(2); while (s.length < w) s = '0' + s; return s; }
+
+    var picker = el('input', { type: 'color', value: '#87CEEB', class: 'kr-pc-picker', 'aria-label': 'Pick a colour' });
+    var rows = el('div', { class: 'kr-pc-rows' });
+    var presets = el('div', { class: 'kr-mx-buttons' });
+    [['Sky blue', '#87CEEB'], ['Mid grey', '#808080'], ['Orange', '#FF8C00'], ['Teal', '#2A9D8F'], ['Pale pink', '#FFD1DC']].forEach(function (p) {
+      presets.appendChild(el('button', { type: 'button', class: 'kr-w-btn', text: p[0], onclick: function () { picker.value = p[1]; show(); } }));
+    });
+
+    function row(label, r, g, b, detail) {
+      return el('div', { class: 'kr-pc-row' }, [
+        el('span', { class: 'kr-pc-swatch', style: 'background:' + css(r, g, b) }),
+        el('div', {}, [
+          el('strong', { text: label }),
+          el('div', { class: 'kr-pc-detail', text: 'shows as (' + r + ', ' + g + ', ' + b + ')' }),
+          el('div', { class: 'kr-pc-detail', text: detail })
+        ])
+      ]);
+    }
+
+    function show() {
+      var v = picker.value, r = parseInt(v.substr(1, 2), 16), g = parseInt(v.substr(3, 2), 16), b = parseInt(v.substr(5, 2), 16);
+      var p565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | ((b & 0xF8) >> 3);
+      var p332 = (r & 0xE0) | ((g & 0xE0) >> 3) | ((b & 0xC0) >> 6);
+      rows.textContent = '';
+      rows.appendChild(row('You asked for create_pen(' + r + ', ' + g + ', ' + b + ')', r, g, b, '24 bits, 16.7 million colours'));
+      rows.appendChild(row('PEN_RGB565', r & 0xF8, g & 0xFC, b & 0xF8,
+        '16 bits ' + bin(p565, 16).replace(/^(.{5})(.{6})/, '$1 $2 ') + ' (5 red, 6 green, 5 blue), 2 bytes a pixel'));
+      rows.appendChild(row('PEN_RGB332', r & 0xE0, (p332 & 0x1C) << 3, (p332 & 0x03) << 6,
+        '8 bits ' + bin(p332, 8).replace(/^(.{3})(.{3})/, '$1 $2 ') + ' (3 red, 3 green, 2 blue), 1 byte a pixel'));
+    }
+    picker.addEventListener('input', show);
+
+    root.textContent = '';
+    root.appendChild(el('div', { class: 'kr-w-head' }, [
+      el('span', { class: 'kr-w-label', text: 'Try it: what your pen really draws' }),
+      el('span', { class: 'kr-w-hint', text: 'Pick a colour. The swatches show what each pen type keeps.' })
+    ]));
+    root.appendChild(el('div', { class: 'kr-pc-top' }, [picker, presets]));
+    root.appendChild(rows);
+    root.appendChild(el('p', { class: 'kr-w-hint', text: 'RGB332 keeps only 2 bits of blue, so there are just 4 levels of blue. Swatches are shown on your monitor, so they are close to, not exactly, what a small LCD shows.' }));
+    show();
+  }
+
   var WIDGETS = { 'matrix-painter': matrixPainter, 'bridge-steps': bridgeSteps, sorter: sorter, 'uno-q-sim': unoQSim,
     'confidence-demo': confidenceDemo, 'cost-breakeven': costBreakeven, 'move-detector': moveDetector,
-    'pov-builder': povBuilder, 'five-users': fiveUsers };
+    'pov-builder': povBuilder, 'five-users': fiveUsers,
+    'oled-painter': oledPainter, 'pen-colours': penColours };
 
   function start() {
     document.querySelectorAll('[data-kr-widget]').forEach(function (root) {
